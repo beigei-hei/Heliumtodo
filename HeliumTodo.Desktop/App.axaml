@@ -41,15 +41,15 @@
     <sty:FluentAvaloniaTheme PreferSystemTheme="False" />
 
     <!-- ② 我们补充的控件样式（时间轴块、卡片、优先级标签、设置页折叠分组等） -->
-    <StyleInclude Source="avares://HeliumTodo.Desktop/Styles/Controls.axaml" />
-    <StyleInclude Source="avares://HeliumTodo.Desktop/Styles/SettingsControls.axaml" />
+    <StyleInclude Source="avares://HeliumTodo/Styles/Controls.axaml" />
+    <StyleInclude Source="avares://HeliumTodo/Styles/SettingsControls.axaml" />
   </Application.Styles>
 
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <!-- 设计令牌：间距 / 圆角 / 字号 / 优先级配色 / 冲突配色 -->
-        <ResourceInclude Source="avares://HeliumTodo.Desktop/Styles/DesignTokens.axaml" />
+        <ResourceInclude Source="avares://HeliumTodo/Styles/DesignTokens.axaml" />
       </ResourceDictionary.MergedDictionaries>
 
       <!-- 转换器：界面上用它把数据变成能显示的样子 -->
