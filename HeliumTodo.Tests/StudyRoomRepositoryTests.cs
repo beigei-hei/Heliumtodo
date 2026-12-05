@@ -96,7 +96,7 @@ public sealed class StudyRoomRepositoryTests : IDisposable
     [Fact]
     public async Task 离开房间之后重新载入不会回到房间里()
     {
-        if (_skip is not null) return;
+        SelfTest.SkipIf(_skip);
 
         var room = await AddRoomAsync("ROOM01");
 
@@ -122,7 +122,7 @@ public sealed class StudyRoomRepositoryTests : IDisposable
     [Fact]
     public async Task 离开过的房间可以重新回去()
     {
-        if (_skip is not null) return;
+        SelfTest.SkipIf(_skip);
 
         var room = await AddRoomAsync("ROOM02");
         room.ClosedAt = DateTime.Now;
@@ -146,7 +146,7 @@ public sealed class StudyRoomRepositoryTests : IDisposable
     [Fact]
     public async Task 保存房间时成员一起落库()
     {
-        if (_skip is not null) return;
+        SelfTest.SkipIf(_skip);
 
         await AddRoomAsync("ROOM03");
 

@@ -18,11 +18,7 @@ public sealed class ConcurrencyTests
     public async Task 两个上下文改同一行时后提交的一方拿到冲突()
     {
         using var pg = new PostgresTestDatabase("concurrency");
-        if (pg.SkipReason is { } reason)
-        {
-            // 没配 HELIUM_TEST_POSTGRES 时按仓库惯例静默通过（其余真库用例同样处理）。
-            return;
-        }
+        SelfTest.SkipIf(pg.SkipReason);
 
         var options = new DbContextOptionsBuilder<HeliumDbContext>()
             .UseNpgsql(pg.ConnectionString)

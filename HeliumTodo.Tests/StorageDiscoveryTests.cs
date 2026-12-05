@@ -15,10 +15,7 @@ public sealed class StorageDiscoveryTests
     public void 用户名写错时自动检测能找到可用的本机数据库()
     {
         using var pg = new PostgresTestDatabase("storage_discovery");
-        if (pg.SkipReason is not null)
-        {
-            return;
-        }
+        SelfTest.SkipIf(pg.SkipReason);
 
         var admin = new Npgsql.NpgsqlConnectionStringBuilder(pg.ConnectionString);
         var configured = new StorageSettings

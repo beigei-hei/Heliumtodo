@@ -16,7 +16,8 @@ namespace HeliumTodo.Tests;
 ///
 /// 连接串从 `HELIUM_TEST_POSTGRES` 读（指向管理库，通常是 `...Database=postgres`）；
 /// 没设置或者连不上时**跳过**，而不是让整个测试套件红掉 ——
-/// 开发机上没有 PostgreSQL 的人也要能跑完剩下的 190 多项检查。
+/// 开发机上没有 PostgreSQL 的人也要能跑完剩下的检查，
+/// 但不能把实际的数据库连接故障伪装成测试通过或跳过。
 /// </summary>
 internal sealed class PostgresTestDatabase : IDisposable
 {
@@ -41,8 +42,6 @@ internal sealed class PostgresTestDatabase : IDisposable
             return;
         }
 
-        try
-        {
             var admin = new NpgsqlConnectionStringBuilder(source)
             {
                 // 管理连接不池化：CREATE/DROP DATABASE 不能被池里的旧连接挡住
@@ -67,12 +66,6 @@ internal sealed class PostgresTestDatabase : IDisposable
             }.ConnectionString;
 
             ExecuteAdmin($"CREATE DATABASE \"{_databaseName}\"");
-        }
-        catch (Exception ex)
-        {
-            SkipReason = $"跳过：无法连接 PostgreSQL（{ex.Message}）";
-            ConnectionString = string.Empty;
-        }
     }
 
     /// <summary>建库并建表；测试在拿到连接串之后自己决定要不要灌数据。</summary>

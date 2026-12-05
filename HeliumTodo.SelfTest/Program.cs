@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2025 Helium Todo contributors
 // SPDX-License-Identifier: GPL-3.0-only
 
+using System.Runtime.CompilerServices;
 using System.Diagnostics;
 using System.Reflection;
 using Xunit;
@@ -46,6 +47,7 @@ public static class Program
         }
 
         var passed = 0;
+        var skipped = new List<(string Name, string Reason)>();
         var failed = new List<(string Name, Exception Error)>();
         var stopwatch = Stopwatch.StartNew();
 
@@ -70,6 +72,12 @@ public static class Program
                     var real = ex is TargetInvocationException { InnerException: not null }
                         ? ex.InnerException
                         : ex;
+                    if (real.GetType().FullName == "HeliumTodo.Tests.SelfTestSkippedException")
+                    {
+                        skipped.Add(($"{group.Key}.{method.Name}", real.Message));
+                        Console.WriteLine($"  [跳过] {displayName}: {real.Message}");
+                        continue;
+                    }
 
                     failed.Add(($"{group.Key}.{method.Name}", real));
                     Console.WriteLine($"  [失败] {displayName}");
@@ -89,8 +97,19 @@ public static class Program
 
         // ── 汇总 ──
         Console.WriteLine("══════════════════════════════════════════════════════");
-        Console.WriteLine($"  合计 {testMethods.Count} 个测试 · 通过 {passed} · 失败 {failed.Count}" +
-                          $" · 用时 {stopwatch.ElapsedMilliseconds} ms");
+        Console.WriteLine($"  合计 {testMethods.Count} 个测试 · 通过 {passed} · 跳过 {skipped.Count} · 失败 {failed.Count}" +
+                  $" · 用时 {stopwatch.ElapsedMilliseconds} ms");
+
+        if (skipped.Count > 0)
+        {
+            Console.WriteLine();
+            Console.WriteLine("跳过的测试：");
+            foreach (var item in skipped)
+            {
+                Console.WriteLine($"  [跳过] {item.Name}");
+                Console.WriteLine($"         原因：{item.Reason}");
+            }
+        }
         Console.WriteLine("══════════════════════════════════════════════════════");
 
         if (failed.Count > 0)
@@ -121,7 +140,9 @@ public static class Program
         }
 
         Console.WriteLine();
-        Console.WriteLine("全部通过 ✔");
+        Console.WriteLine(skipped.Count > 0
+        ? "测试完成（存在跳过项）"
+        : "全部通过 ✔");
         return 0;
     }
 
@@ -141,20 +162,20 @@ public static class Program
     /// <summary>调用一个测试方法（每个测试都用新的实例，和 xunit 的行为一致）。</summary>
     private static void InvokeTest(MethodInfo method)
     {
+        // async void 无法等待，必须明确拒绝，避免假绿。
+        if (method.ReturnType == typeof(void) &&
+            method.GetCustomAttribute<AsyncStateMachineAttribute>() is not null)
+        {
+            throw new InvalidOperationException(
+                $"测试方法 {method.Name} 不支持 async void，请改用 async Task。");
+        }
+
         var instance = Activator.CreateInstance(method.DeclaringType!);
+
         try
         {
             var result = method.Invoke(instance, null);
 
-            // ⚠️ 必须等异步测试跑完。
-            //
-            // 这里原来只是 method.Invoke(...) 就完事 —— 对 void 测试没问题，
-            // 但对 `async Task` 的测试等于"发射后不管"：
-            //   · 方法里 await 之后的断言根本没执行到，就已经算通过了
-            //   · 异步过程里抛的异常被 Task 吞掉，永远不会变成失败
-            // 联机那几个测试全是 async 的，等第一次 await 一到这里就直接返回，
-            // 于是"全绿"其实是假的。抓这个问题的契机是加了个要等 4 秒心跳的
-            // 测试：整套跑完只用了 159 ms，明显不可能。
             if (result is Task task)
             {
                 task.GetAwaiter().GetResult();
@@ -162,6 +183,16 @@ public static class Program
             else if (result is ValueTask valueTask)
             {
                 valueTask.GetAwaiter().GetResult();
+            }
+            else if (result is not null &&
+                    result.GetType().IsGenericType &&
+                    result.GetType().GetGenericTypeDefinition() == typeof(ValueTask<>))
+            {
+                var asTask = (Task)result.GetType()
+                    .GetMethod("AsTask")!
+                    .Invoke(result, null)!;
+
+                asTask.GetAwaiter().GetResult();
             }
         }
         finally

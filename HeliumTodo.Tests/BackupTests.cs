@@ -89,7 +89,7 @@ public sealed class BackupTests : IDisposable
     [Fact]
     public void 导出的压缩包带清单和数据()
     {
-        if (_skip is not null) return;
+        SelfTest.SkipIf(_skip);
 
         AddTodo("写实验报告");
         AddTodo("复习线代");
@@ -112,7 +112,7 @@ public sealed class BackupTests : IDisposable
     [Fact]
     public void 导出包的校验和能通过复核()
     {
-        if (_skip is not null) return;
+        SelfTest.SkipIf(_skip);
 
         AddTodo("随便一条");
 
@@ -126,7 +126,7 @@ public sealed class BackupTests : IDisposable
     [Fact]
     public void 备份里能看到条数摘要()
     {
-        if (_skip is not null) return;
+        SelfTest.SkipIf(_skip);
 
         AddTodo("一");
         AddTodo("二");
@@ -146,7 +146,7 @@ public sealed class BackupTests : IDisposable
     [Fact]
     public void 缺少清单的zip会被拒绝()
     {
-        if (_skip is not null) return;
+        SelfTest.SkipIf(_skip);
 
         var path = ZipPath("no-manifest");
         using (var stream = File.Create(path))
@@ -167,7 +167,7 @@ public sealed class BackupTests : IDisposable
     [Fact]
     public void 不是zip的文件会被拒绝()
     {
-        if (_skip is not null) return;
+        SelfTest.SkipIf(_skip);
 
         var path = ZipPath("not-a-zip");
         File.WriteAllText(path, "我其实是一个文本文件");
@@ -181,7 +181,7 @@ public sealed class BackupTests : IDisposable
     [Fact]
     public void 格式版本更高的备份会被拒绝()
     {
-        if (_skip is not null) return;
+        SelfTest.SkipIf(_skip);
 
         AddTodo("未来的数据");
         var zip = _backup.Export(ZipPath("future")).Path;
@@ -198,7 +198,7 @@ public sealed class BackupTests : IDisposable
     [Fact]
     public void 数据库被篡改后校验不通过()
     {
-        if (_skip is not null) return;
+        SelfTest.SkipIf(_skip);
 
         AddTodo("原始数据");
         var zip = _backup.Export(ZipPath("tampered")).Path;
@@ -219,7 +219,7 @@ public sealed class BackupTests : IDisposable
     [Fact]
     public void 替换导入后只剩备份里的数据()
     {
-        if (_skip is not null) return;
+        SelfTest.SkipIf(_skip);
 
         AddTodo("甲");
         AddTodo("乙");
@@ -241,7 +241,7 @@ public sealed class BackupTests : IDisposable
     [Fact]
     public void 合并导入会追加不存在的记录并更新同Id记录()
     {
-        if (_skip is not null) return;
+        SelfTest.SkipIf(_skip);
 
         var first = AddTodo("甲");
         AddFocus(first.Id, "甲 的专注");
@@ -275,7 +275,7 @@ public sealed class BackupTests : IDisposable
     [Fact]
     public void 替换导入前会自动备份当前数据()
     {
-        if (_skip is not null) return;
+        SelfTest.SkipIf(_skip);
 
         AddTodo("旧的甲");
         var zip = _backup.Export(ZipPath("safety")).Path;
@@ -297,7 +297,7 @@ public sealed class BackupTests : IDisposable
     [Fact]
     public void 导入不会覆盖本机的数据库连接()
     {
-        if (_skip is not null) return;
+        SelfTest.SkipIf(_skip);
 
         AddTodo("甲");
         var zip = _backup.Export(ZipPath("config")).Path;
@@ -345,7 +345,7 @@ public sealed class BackupTests : IDisposable
     [Fact]
     public void 合并导入不会因为房间码重复而失败()
     {
-        if (_skip is not null) return;
+        SelfTest.SkipIf(_skip);
 
         // 自习室的房间码是唯一列。把自己的备份合并回自己时，
         // 同一个房间码会撞唯一约束 —— 这种情况应该"跳过"，而不是让整次导入失败。
@@ -381,7 +381,7 @@ public sealed class BackupTests : IDisposable
     [Fact(DisplayName = "原位置写不进去时改存到备份文件夹")]
     public void ExportFallsBackWhenTargetIsNotWritable()
     {
-        if (_skip is not null) return;
+        SelfTest.SkipIf(_skip);
 
         AddTodo("导出目标不可写");
 
@@ -403,7 +403,7 @@ public sealed class BackupTests : IDisposable
     [Fact(DisplayName = "降级保存重名时不会覆盖旧文件")]
     public void FallbackExportDoesNotOverwriteExistingFile()
     {
-        if (_skip is not null) return;
+        SelfTest.SkipIf(_skip);
 
         AddTodo("重名测试");
 
