@@ -3,7 +3,7 @@
 #   返回 0  = DWM 没画边框，也就不会替窗口裁圆角 → 得自己画描边
 #   返回 1  = DWM 画了 1px 边框，圆角也归它 → 我们不该再画一层
 param(
-    [string]$ExePath = "HeliumTodo.Desktop\bin\Debug\net10.0\HeliumTodo.Desktop.exe"
+    [string]$ExePath = "HeliumTodo.Desktop\bin\Debug\net10.0\HeliumTodo.exe"
 )
 
 $ErrorActionPreference = "Stop"

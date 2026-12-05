@@ -7,7 +7,7 @@
 # 否则 Windows PowerShell 会按 GBK 去读，直接报 Unexpected token。
 
 param(
-    [string]$ExePath = "HeliumTodo.Desktop\bin\Debug\net10.0\HeliumTodo.Desktop.exe",
+    [string]$ExePath = "HeliumTodo.Desktop\bin\Debug\net10.0\HeliumTodo.exe",
     [int]$WaitSeconds = 6
 )
 

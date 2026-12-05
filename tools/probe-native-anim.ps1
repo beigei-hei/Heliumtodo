@@ -67,7 +67,7 @@ function Capture-Bytes([System.Drawing.Bitmap]$bitmap) {
     }
 }
 
-$exe = (Resolve-Path (Join-Path $PSScriptRoot '..\HeliumTodo.Desktop\bin\Debug\net10.0\HeliumTodo.Desktop.exe')).Path
+$exe = (Resolve-Path (Join-Path $PSScriptRoot '..\HeliumTodo.Desktop\bin\Debug\net10.0\HeliumTodo.exe')).Path
 # 沙盒放系统临时目录：以前放在仓库里，探针中途崩掉就会在 tools/ 下留一堆垃圾目录。
 $sandbox = Join-Path ([System.IO.Path]::GetTempPath()) ('helium-probe-native-' + [guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $sandbox

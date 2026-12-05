@@ -9,7 +9,7 @@
 #   应用在状态变化处会记一行"[窗口] 状态 → …"，探针断言这两行都在。
 
 param(
-    [string]$Exe = "HeliumTodo.Desktop\bin\Debug\net10.0\HeliumTodo.Desktop.exe"
+    [string]$Exe = "HeliumTodo.Desktop\bin\Debug\net10.0\HeliumTodo.exe"
 )
 
 $ErrorActionPreference = "Stop"

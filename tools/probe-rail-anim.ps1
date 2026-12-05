@@ -16,7 +16,7 @@ $ErrorActionPreference = 'Stop'
 
 $durationMs = 260
 
-$exe = Join-Path $PSScriptRoot '..\HeliumTodo.Desktop\bin\Debug\net10.0\HeliumTodo.Desktop.exe'
+$exe = Join-Path $PSScriptRoot '..\HeliumTodo.Desktop\bin\Debug\net10.0\HeliumTodo.exe'
 $exe = (Resolve-Path $exe).Path
 
 $sandbox = Join-Path $PSScriptRoot '..\.tmp-rail'

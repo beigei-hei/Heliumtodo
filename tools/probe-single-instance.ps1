@@ -1,4 +1,4 @@
-﻿# 验证"第二个实例只喊一声就干净退出"：退出码必须是 0，第一个实例必须还活着。
+# 验证"第二个实例只喊一声就干净退出"：退出码必须是 0，第一个实例必须还活着。
 
 
 
@@ -58,7 +58,7 @@ $ErrorActionPreference = 'Stop'
 
 
 
-$exe = Join-Path $PSScriptRoot '..\HeliumTodo.Desktop\bin\Debug\net10.0\HeliumTodo.Desktop.exe'
+$exe = Join-Path $PSScriptRoot '..\HeliumTodo.Desktop\bin\Debug\net10.0\HeliumTodo.exe'
 
 
 

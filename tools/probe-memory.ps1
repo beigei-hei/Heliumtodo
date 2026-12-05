@@ -4,7 +4,7 @@
   最后按体积列出已加载的模块（找出谁在吃内存）。
 
   用法：
-    powershell -File tools\probe-memory.ps1 -ExePath "...\HeliumTodo.Desktop.exe" [-ConfigDir ...] [-Seconds 20]
+    powershell -File tools\probe-memory.ps1 -ExePath "...\HeliumTodo.exe" [-ConfigDir ...] [-Seconds 20]
 #>
 param(
     [Parameter(Mandatory = $true)][string]$ExePath,

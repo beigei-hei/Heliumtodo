@@ -15,7 +15,7 @@
 #   powershell -File tools\probe-render-backend.ps1 -Backend vulkan
 #   powershell -File tools\probe-render-backend.ps1 -EnvironmentOverride angle   # 测环境变量优先级
 param(
-    [string]$ExePath = "HeliumTodo.Desktop\bin\Debug\net10.0\HeliumTodo.Desktop.exe",
+    [string]$ExePath = "HeliumTodo.Desktop\bin\Debug\net10.0\HeliumTodo.exe",
     [string]$Backend = "software",
     [string]$EnvironmentOverride = "",
     [int]$WaitSeconds = 8

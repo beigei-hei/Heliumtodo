@@ -3,7 +3,7 @@
 #   attr 3 = DWMWA_TRANSITIONS_FORCEDISABLED —— 这个窗口是不是被强制关掉了过渡动画
 # 后者为 TRUE 的话，最大化一定跳变，而且跟我们自己的代码没关系。
 param(
-    [string]$ExePath = "HeliumTodo.Desktop\bin\Debug\net10.0\HeliumTodo.Desktop.exe"
+    [string]$ExePath = "HeliumTodo.Desktop\bin\Debug\net10.0\HeliumTodo.exe"
 )
 
 $ErrorActionPreference = "Stop"

@@ -6,7 +6,7 @@
 #
 # 触发方式：给程序设 HELIUM_MAXIMIZE_TEST=1，它启动 1.5 秒后自己点一次最大化。
 param(
-    [string]$ExePath = "HeliumTodo.Desktop\bin\Debug\net10.0\HeliumTodo.Desktop.exe"
+    [string]$ExePath = "HeliumTodo.Desktop\bin\Debug\net10.0\HeliumTodo.exe"
 )
 
 $ErrorActionPreference = "Stop"
