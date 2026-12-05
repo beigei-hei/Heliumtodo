@@ -17,7 +17,7 @@ public enum RestartOutcome
     /// 为什么这种情况必须单独拿出来：
     ///   调试器启动的是它自己管的那个子进程。我们从里面再 <c>Process.Start</c> 一个，
     ///   新进程不受调试器管，于是调试会话在旧进程退出时就结束了，新进程却还在跑 ——
-    ///   两个进程都抓着 <c>bin\Debug\net10.0\HeliumTodo.Desktop.exe</c>，
+    ///   两个进程都抓着 <c>bin\Debug\net10.0\HeliumTodo.exe</c>，
     ///   下一次编译就是 <c>MSB3027 文件正由另一进程使用</c>，而用户在界面上
     ///   既找不到那个新实例（它可能已经藏进托盘），也不知道该杀谁。
     /// </summary>

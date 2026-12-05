@@ -931,7 +931,7 @@ public partial class App : Avalonia.Application
     ///
     /// 第一件事是判断"是不是在调试器里跑"：调试器有自己的子进程，
     /// 我们从里面再起一个，调试器就管不到新进程了 —— 新旧两个进程一起抓着
-    /// <c>bin\Debug\net10.0\HeliumTodo.Desktop.exe</c>，下一次编译直接
+    /// <c>bin\Debug\net10.0\HeliumTodo.exe</c>，下一次编译直接
     /// <c>MSB3027 文件正由另一进程使用</c>。所以调试器在场时一律不自己重启，
     /// 交给调试器的「重新启动」（Ctrl+Shift+F5）。
     ///

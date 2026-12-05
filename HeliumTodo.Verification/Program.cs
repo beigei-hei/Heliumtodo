@@ -2504,7 +2504,7 @@ public static class Program
 
         var assemblies = new[]
             {
-                "HeliumTodo.Desktop.dll", "HeliumTodo.Application.dll",
+                "HeliumTodo.dll", "HeliumTodo.Application.dll",
                 "HeliumTodo.Domain.dll", "HeliumTodo.Infrastructure.dll",
             }
             .Select(name => Path.Combine(AppContext.BaseDirectory, name))

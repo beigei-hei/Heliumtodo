@@ -28,7 +28,7 @@ $workW = $workArea.Right - $workArea.Left
 $workH = $workArea.Bottom - $workArea.Top
 Write-Host ("  屏幕工作区 {0}x{1} px" -f $workW, $workH)
 
-$exe = Join-Path $PSScriptRoot '..\HeliumTodo.Desktop\bin\Debug\net10.0\HeliumTodo.Desktop.exe'
+$exe = Join-Path $PSScriptRoot '..\HeliumTodo.Desktop\bin\Debug\net10.0\HeliumTodo.exe'
 $exe = (Resolve-Path $exe).Path
 
 $sandbox = Join-Path $PSScriptRoot ('_probe-defaults-' + [guid]::NewGuid().ToString('N'))
