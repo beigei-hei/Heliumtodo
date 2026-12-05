@@ -1,9 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
-  <!--
-    HeliumTodo.Desktop —— Avalonia 桌面界面
-    Material 3 设计系统（0.5.0 起）。
-  -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -23,10 +18,6 @@
       Avalonia 11 时代它埋在 Skia 里，所以老代码里看不到这个引用。
     -->
     <PackageReference Include="Avalonia.HarfBuzz" />
-    <!--
-      设计系统：FluentAvalonia（0.5.0-alpha 热修 2 起）。
-      Material 3 试用后按用户反馈切回；设置页与提示条是自绘的，不依赖设计系统。
-    -->
     <PackageReference Include="FluentAvaloniaUI" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <!-- XAML behaviors（0.5.0 P5）：Interaction.Behaviors 的官方实现。 -->
@@ -40,11 +31,7 @@
   </ItemGroup>
 
   <!--
-    ⚠️ Avalonia 12 删掉了 Avalonia.Diagnostics 这个包（开发者工具窗口）。
-       我们已经把它从引用里去掉。
-       反正代码里从来没调用过 AttachDevTools()，等于只是个挂在依赖里的空引用。
-
-       以后要调试界面，Avalonia 12 改用 Avalonia DevTools 独立工具。
+    ⚠️ 以后要调试界面，Avalonia 12 改用 Avalonia DevTools 独立工具。
   -->
 
   <ItemGroup>
