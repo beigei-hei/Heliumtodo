@@ -87,7 +87,7 @@ if ($Update) {
 
 # ── 校验模式 ──
 if (-not (Test-Path $manifestPath)) {
-    Write-Host "还没有指纹文件。先跑一次带 -Update 的来建立基线。" -ForegroundColor Yellow
+    Write-Host "还没有指纹文件。请先执行一次 -Update 的来建立基线。" -ForegroundColor Yellow
     exit 1
 }
 
@@ -126,18 +126,18 @@ foreach ($relative in $hashes.Keys) {
 
 # ── 报告 ──
 if ($changed.Count -eq 0 -and $missing.Count -eq 0 -and $added.Count -eq 0) {
-    Write-Host "所有文件都和基线一致，没有被动过 ✔" -ForegroundColor Green
+    Write-Host "所有文件都和基线一致 ✔" -ForegroundColor Green
     exit 0
 }
 
 if ($changed.Count -gt 0) {
-    Write-Host "内容变了（$($changed.Count) 个）：" -ForegroundColor Yellow
+    Write-Host "发现（$($changed.Count) 个改动文件）：" -ForegroundColor Yellow
     $changed | ForEach-Object { Write-Host "  ~ $_" }
     Write-Host ""
 }
 
 if ($missing.Count -gt 0) {
-    Write-Host "文件不见了（$($missing.Count) 个）：" -ForegroundColor Red
+    Write-Host "发现缺失（$($missing.Count) 个文件）：" -ForegroundColor Red
     $missing | ForEach-Object { Write-Host "  - $_" }
     Write-Host ""
 }
@@ -148,5 +148,5 @@ if ($added.Count -gt 0) {
     Write-Host ""
 }
 
-Write-Host "如果这些改动都是你有意做的，跑一次 -Update 把基线更新掉。" -ForegroundColor Yellow
+Write-Host "如果你确认此为你的操作，请执行一次 -Update 更新基线。" -ForegroundColor Yellow
 exit 1

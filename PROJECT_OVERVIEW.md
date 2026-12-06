@@ -57,6 +57,7 @@ HeliumTodo.Desktop  ──▶  HeliumTodo.Infrastructure  ──▶  HeliumTodo.
 Helium todo demo/
 ├── .idea/                              JetBrains(Rider) 项目配置
 ├── .vs/                                Visual Studio 项目配置
+├── .vscode/                            Visual Studio Code 的项目配置
 ├── Data/                               ← 便携模式的数据目录（见文末说明）
 │   ├── backups/
 │   │   └── HeliumTodo-backup-*.zip     自动备份，保留最近 7 份（数据库+配置+壁纸打包）
