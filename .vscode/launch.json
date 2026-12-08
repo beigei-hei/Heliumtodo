@@ -2,14 +2,36 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Launch A.b (exe, .NET 10)",
+            "name": "Launch HeliumTodo (Debug)",
             "type": "coreclr",
             "request": "launch",
-            "preLaunchTask": "build A.b",
+            "preLaunchTask": "build-debug",
+            "program": "${workspaceFolder}/HeliumTodo.Desktop/bin/Debug/net10.0/HeliumTodo.exe",
+            "args": [],
+            "cwd": "${workspaceFolder}/HeliumTodo.Desktop",
+            "console": "internalConsole",
+            "stopAtEntry": false
+        },
+        {
+            "name": "Launch HeliumTodo (Release)",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build-release",
             "program": "${workspaceFolder}/HeliumTodo.Desktop/bin/Release/net10.0/win-x64/HeliumTodo.exe",
             "args": [],
-            "cwd": "${workspaceFolder}/HeliumTodo.Desktop", 
+            "cwd": "${workspaceFolder}/HeliumTodo.Desktop",
             "console": "internalConsole",
+            "stopAtEntry": false
+        },
+        {
+            "name": "Verification (Layout Check)",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build-debug",
+            "program": "${workspaceFolder}/HeliumTodo.Verification/bin/Debug/net10.0/HeliumTodo.Verification.dll",
+            "args": ["--layout-check"],
+            "cwd": "${workspaceFolder}/HeliumTodo.Verification",
+            "console": "integratedTerminal",
             "stopAtEntry": false
         }
     ]

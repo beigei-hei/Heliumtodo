@@ -10,14 +10,12 @@ namespace HeliumTodo.Domain.Backup;
 ///   因为导出和导入必须是同一套规则 —— 分开写两遍迟早会不一致。
 ///   这里集中定义，导出时按它打包，导入时按它校验，改格式只改这一处。
 ///
-/// 包内结构（v2，0.5.0 起）：
+/// 包内结构（0.5.0 起）：
 ///   manifest.json          清单：版本、时间、每个文件的 SHA256、各表行数
 ///   data/&lt;Table&gt;.jsonl    每张表一个 JSONL 文件（一行一条记录，本地时间不带时区）
 ///   data/config.json       配置
 ///   assets/wallpaper.&lt;ext&gt;  可选：当前壁纸原图
 ///
-/// v1（0.4 及以前）的 data/helium.db 是 SQLite 快照；`DatabaseEntry` 只为识别旧包保留。
-/// </summary>
 public static class BackupFormat
 {
     /// <summary>包的"身份证"，用来判断一个 zip 到底是不是本程序的备份。</summary>

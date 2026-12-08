@@ -97,9 +97,12 @@ public partial class App : Avalonia.Application
 
         // 本机旧配置里的用户名（helium）在多数 PostgreSQL 上不存在：
         // 连接得上但登录被拒时，自动退到 postgres 并写回配置，避免用户每次都被挡在门外。
+        // 告诉 App.axaml.cs 的 Service 初始化跳过数据库真实连接
+        if(Environment.GetEnvironmentVariable("HELIUM_SKIP_DB")!="1"){
         TryRepairLocalStorage(configService);
         EnsureLocalDatabase(configService);
         TryDiscoverStorage(configService);
+        }
 
         // ── ② 主题注册表（插件稍后还能往里加主题） ──
         var themeRegistry = new ThemeRegistry();
@@ -108,8 +111,10 @@ public partial class App : Avalonia.Application
         Services = BuildServiceProvider(configService, themeRegistry);
 
         // ── ④ 数据库：建表 / 灌示例数据 / 自动备份 ──
-        InitializeDatabase(configService);
+        if (Environment.GetEnvironmentVariable("HELIUM_SKIP_DB")!="1"){
+            InitializeDatabase(configService);
 
+        }
         // ── ⑤ 应用上次选的主题 ──
         themeRegistry.Apply(configService.Current.ThemeId);
 

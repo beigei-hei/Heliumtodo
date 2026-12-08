@@ -74,7 +74,12 @@ public static class Program
         if (args.Contains("--backup-check") || args.Contains("--refresh-check")
             || args.Contains("--room-check") || args.Contains("--shell-check")
             || args.Contains("--reminder-check") || args.Contains("--window-check")
-            || args.Contains("--db-check") || args.Contains("--behavior-check"))
+            || args.Contains("--db-check") || args.Contains("--behavior-check")
+            || args.Contains("--layout-check") || args.Contains("--theme-check")
+            || args.Contains("--copy-check") || args.Contains("--perf-check")
+            || args.Contains("--anim-check") || args.Contains("--timeline-check")
+            || args.Contains("--notice-check") || args.Contains("--restart-prompt-check")
+            || args.Contains("--rail-check") || args.Contains("--appearance-check"))
         {
             // 沙盒放在程序自己的目录下：这台机器的 %TEMP% 对 .NET 进程是拒绝写入的
             // （python 能建、.NET 建不了，报 UnauthorizedAccessException），
@@ -84,6 +89,8 @@ public static class Program
             Directory.CreateDirectory(sandboxDirectory);
             Environment.SetEnvironmentVariable("HELIUM_CONFIG_DIR", sandboxDirectory);
             Console.WriteLine($"备份自检沙盒：{sandboxDirectory}");
+            // 告诉 App.axaml.cs 的 Service 初始化跳过数据库真实连接
+            Environment.SetEnvironmentVariable("HELIUM_SKIP_DB", "1");
         }
 
         // 是否顺便打印可视化树

@@ -2,7 +2,7 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "build A.b",
+            "label": "build-debug",
             "command": "dotnet",
             "type": "process",
             "args": [
@@ -10,6 +10,18 @@
                 "${workspaceFolder}/HeliumTodo.Desktop/HeliumTodo.Desktop.csproj", 
                 "/property:GenerateFullPaths=true",
                 "/consoleloggerparameters:NoSummary"
+            ],
+            "problemMatcher": "$msCompile",
+            "group": "build"
+        },
+        {
+            "label": "build-release",
+            "command": "dotnet",
+            "type": "process",
+            "args": [
+                "build",
+                "${workspaceFolder}/HeliumTodo.slnx",
+                "-c", "Release"
             ],
             "problemMatcher": "$msCompile",
             "group": "build"
