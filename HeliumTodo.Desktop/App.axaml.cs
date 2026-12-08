@@ -183,7 +183,7 @@ public partial class App : Avalonia.Application
             if (!_singleInstance.IsFirstInstance)
             {
                 _singleInstance.RequestShow();
-                LogBackground("[单实例] 已经有一份在跑，已请它把窗口显示出来，本进程退出");
+                LogBackground("已经存在一份HeliumTodo实例，请勿重复启动");
 
                 // 这里**不能**直接 desktop.Shutdown()。
                 // 此刻还站在 OnFrameworkInitializationCompleted 里，Avalonia 的消息循环
@@ -213,6 +213,33 @@ public partial class App : Avalonia.Application
                 {
                     shell.ShowAlert(conflict.Message);
                     e.Handled = true;
+                }
+                else if (e.Exception is Microsoft.EntityFrameworkCore.Storage.RetryLimitExceededException ||
+                    e.Exception.InnerException is System.Net.Sockets.SocketException ||
+                    e.Exception.InnerException?.InnerException is System.Net.Sockets.SocketException)
+                {
+                    if (_mainWindow?.DataContext is ShellViewModel dbShell)
+                    {
+                    dbShell.ShowAlert("数据库连接失败或超时。请检查网络或本地 PostgreSQL 服务是否正常运行。");
+                    }
+                    e.Handled = true; // 阻止闪退
+                }
+            };
+                    // 兜底：后台 Task 中未观察到的异常（比如 async void 事件刷新）
+            TaskScheduler.UnobservedTaskException += (_, e) =>
+            {
+                var baseEx = e.Exception.GetBaseException();
+                if (baseEx is Microsoft.EntityFrameworkCore.Storage.RetryLimitExceededException ||
+                    baseEx is System.Net.Sockets.SocketException ||
+                    baseEx.InnerException is System.Net.Sockets.SocketException)
+                {
+                    if (_mainWindow?.DataContext is ShellViewModel shell)
+                    {
+                        // 因为后台线程不能直接操作 UI，必须 Post 回 UI 线程弹窗
+                        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                            shell.ShowAlert("后台任务执行失败：数据库连接超时。"));
+                    }
+                    e.SetObserved(); // 吃掉异常，阻止进程被后台垃圾回收器干掉
                 }
             };
 
