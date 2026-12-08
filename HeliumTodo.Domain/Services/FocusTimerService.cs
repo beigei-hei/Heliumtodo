@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2025 Helium Todo contributors
-// SPDX-License-Identifier: GPL-3.0-only
-
 namespace HeliumTodo.Domain.Services;
 
 /// <summary>计时器当前处于哪个阶段。</summary>
@@ -8,24 +5,14 @@ public enum FocusPhase
 {
     /// <summary>空闲（没有在专注）。</summary>
     Idle = 0,
-
     /// <summary>正在专注。</summary>
     Focusing = 1,
-
     /// <summary>正在休息。</summary>
     Break = 2,
-
-    /// <summary>已暂停。</summary>
+    /// <summary>已暂停（可能是专注暂停，也可能是休息暂停）。</summary>
     Paused = 3,
 }
 
-/// <summary>
-/// 专注计时器 —— 纯逻辑，不依赖界面。
-///
-/// 界面上的「时钟样式的专注时长」就是拿它的数据画的。
-/// 它自己不带定时器（不用后台线程），而是由界面每隔一小段时间调用一次 <see cref="Tick"/>，
-/// 这样逻辑简单、也方便单元测试。
-/// </summary>
 public sealed class FocusTimerService
 {
     private readonly List<TimeSpan> _completedFocusDurations = new();
@@ -33,10 +20,10 @@ public sealed class FocusTimerService
     /// <summary>当前阶段。</summary>
     public FocusPhase Phase { get; private set; } = FocusPhase.Idle;
 
-    /// <summary>这一轮计划专注多久。</summary>
+    /// <summary>这一轮计划多久（专注阶段代表专注时长，休息阶段代表休息时长）。</summary>
     public TimeSpan PlannedDuration { get; private set; } = TimeSpan.FromMinutes(25);
 
-    /// <summary>这一轮实际已经过了多久（只算正在专注的时间，暂停时不计）。</summary>
+    /// <summary>这一轮实际已经过了多久（专注和休息共用，暂停时不计）。</summary>
     public TimeSpan Elapsed { get; private set; } = TimeSpan.Zero;
 
     /// <summary>正在专注的标题。</summary>
@@ -48,7 +35,7 @@ public sealed class FocusTimerService
     /// <summary>被打扰的次数（切出窗口、暂停都算）。</summary>
     public int InterruptionCount { get; private set; }
 
-    /// <summary>剩余时间（专注阶段用，不会小于 0）。</summary>
+    /// <summary>剩余时间（不会小于 0）。</summary>
     public TimeSpan Remaining
     {
         get
@@ -78,19 +65,24 @@ public sealed class FocusTimerService
     /// <summary>今天完成了几次专注。</summary>
     public int TodaySessionCount => _completedFocusDurations.Count;
 
-    /// <summary>每次状态变化都会触发，界面据此刷新（重绘时钟、更新按钮文字）。</summary>
+    // ── 新增：长休息周期配置 ──
+    public TimeSpan ShortBreakDuration { get; set; } = TimeSpan.FromMinutes(5);
+    public TimeSpan LongBreakDuration { get; set; } = TimeSpan.FromMinutes(15);
+    public int CyclesBeforeLongBreak { get; set; } = 4;
+    public int CompletedCyclesInRound { get; private set; } = 0;
+
+    // ── 新增：用于记录暂停前的状态，防止休息暂停后点继续变回专注 ──
+    private FocusPhase _phaseBeforePause = FocusPhase.Idle;
+
+    /// <summary>每次状态变化都会触发，界面据此刷新。</summary>
     public event EventHandler? StateChanged;
 
     /// <summary>每一轮专注正常结束时触发（用来存数据库、发通知）。</summary>
     public event EventHandler<FocusCompletedEventArgs>? FocusCompleted;
 
-    /// <summary>
-    /// 开始一次专注。
-    /// </summary>
-    /// <param name="plannedDuration">计划时长。</param>
-    /// <param name="title">标题。</param>
-    /// <param name="todoId">关联的待办 Id，可为空。</param>
-    /// <param name="carryElapsed">从别的计时器接过来的已用时长（比如从预订的专注升级成实时计时）。</param>
+    /// <summary>休息结束（或跳过）时触发，通知 UI 回到空闲状态。</summary>
+    public event EventHandler? BreakCompleted;
+
     public void Start(TimeSpan plannedDuration, string title = "", int? todoId = null, TimeSpan? carryElapsed = null)
     {
         PlannedDuration = plannedDuration <= TimeSpan.Zero ? TimeSpan.FromMinutes(25) : plannedDuration;
@@ -102,28 +94,24 @@ public sealed class FocusTimerService
         RaiseStateChanged();
     }
 
-    /// <summary>暂停（算一次打扰）。</summary>
     public void Pause()
     {
         if (!IsActive) return;
 
+        _phaseBeforePause = Phase; // 记住暂停前是专注还是休息
         Phase = FocusPhase.Paused;
         InterruptionCount++;
         RaiseStateChanged();
     }
 
-    /// <summary>继续。</summary>
     public void Resume()
     {
         if (Phase != FocusPhase.Paused) return;
 
-        Phase = FocusPhase.Focusing;
+        Phase = _phaseBeforePause; // 恢复到暂停前的状态
         RaiseStateChanged();
     }
 
-    /// <summary>
-    /// 放弃这一轮（不计入统计）。
-    /// </summary>
     public FocusCompletedEventArgs? Abandon()
     {
         if (Phase == FocusPhase.Idle) return null;
@@ -137,27 +125,36 @@ public sealed class FocusTimerService
     }
 
     /// <summary>
-    /// 由界面定时调用，告诉计时器「过了 <paramref name="delta"/> 这么久」。
-    /// 只有正在专注时才累加时间。
+    /// 由界面定时调用。核心状态机：同时处理专注和休息的倒计时。
     /// </summary>
     public void Tick(TimeSpan delta)
     {
-        if (Phase != FocusPhase.Focusing) return;
+        // 只有专注和休息阶段需要跑计时
+        if (Phase != FocusPhase.Focusing && Phase != FocusPhase.Break) 
+            return;
 
         Elapsed += delta;
 
-        // 到点了：正常完成
-        if (Elapsed >= PlannedDuration)
+        // 1. 专注阶段结束
+        if (Phase == FocusPhase.Focusing && Elapsed >= PlannedDuration)
         {
             Elapsed = PlannedDuration;
             CompleteFocus();
             return;
         }
 
+        // 2. 休息阶段结束
+        if (Phase == FocusPhase.Break && Elapsed >= PlannedDuration)
+        {
+            Elapsed = PlannedDuration;
+            FinishBreak();
+            return;
+        }
+
         RaiseStateChanged();
     }
 
-    /// <summary>进入休息阶段。</summary>
+    /// <summary>手动进入休息阶段（比如 UI 上点了“跳过专注直接休息”）。</summary>
     public void StartBreak(TimeSpan breakDuration)
     {
         PlannedDuration = breakDuration;
@@ -166,21 +163,18 @@ public sealed class FocusTimerService
         RaiseStateChanged();
     }
 
-    /// <summary>跳过休息，回到空闲。</summary>
     public void SkipBreak()
     {
-        ResetToIdle();
-        RaiseStateChanged();
+        if (Phase != FocusPhase.Break) return;
+        FinishBreak();
     }
 
-    /// <summary>记一次打扰（自控模块检测到切出窗口时调用）。</summary>
     public void RegisterInterruption()
     {
         InterruptionCount++;
         RaiseStateChanged();
     }
 
-    /// <summary>手动给今天的统计加时长（用于加载历史数据）。</summary>
     public void SeedTodayTotal(TimeSpan total, int sessionCount)
     {
         TodayTotal = total;
@@ -199,11 +193,27 @@ public sealed class FocusTimerService
 
         _completedFocusDurations.Add(Elapsed);
         TodayTotal += Elapsed;
+        CompletedCyclesInRound++;
 
-        Phase = FocusPhase.Idle;
+        // 判断进入长休息还是短休息
+        if (CompletedCyclesInRound >= CyclesBeforeLongBreak)
+        {
+            StartBreak(LongBreakDuration);
+            CompletedCyclesInRound = 0; // 进入下一轮
+        }
+        else
+        {
+            StartBreak(ShortBreakDuration);
+        }
+
+        FocusCompleted?.Invoke(this, completed); // 触发事件让 UI 存库
+    }
+
+    private void FinishBreak()
+    {
+        ResetToIdle();
         RaiseStateChanged();
-
-        FocusCompleted?.Invoke(this, completed);
+        BreakCompleted?.Invoke(this, EventArgs.Empty);
     }
 
     private void ResetToIdle()

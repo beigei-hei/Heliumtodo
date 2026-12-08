@@ -36,15 +36,17 @@ public sealed partial class StudyRoomViewModel : ViewModelBase
     private readonly StudyRoomRepository _roomRepo;
     private readonly FocusTimerService _focusTimer;
     private readonly AppState _state;
+    private readonly TimerCoordinator _timerCoordinator;
 
     public StudyRoomViewModel(IServiceProvider services)
     {
         _roomService = (StudyRoomService)services.GetService(typeof(StudyRoomService))!;
         _roomRepo = (StudyRoomRepository)services.GetService(typeof(StudyRoomRepository))!;
         _focusTimer = (FocusTimerService)services.GetService(typeof(FocusTimerService))!;
+        _timerCoordinator = (TimerCoordinator)services.GetService(typeof(TimerCoordinator))!;
         _state = (AppState)services.GetService(typeof(AppState))!;
 
-        _roomName = "期末冲刺自习室";
+        _roomName = "自习室";
         _joinCode = string.Empty;
         _focusMinutes = _state.Config.StudyRoomFocusMinutes;
 
@@ -154,10 +156,15 @@ public sealed partial class StudyRoomViewModel : ViewModelBase
     /// <summary>房间内计时进度。</summary>
     [ObservableProperty] private double _roomClockProgress;
 
-    private readonly Avalonia.Threading.DispatcherTimer _roomTimer =
-        new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private void StartRoomTimer()
+    {
+        _timerCoordinator.Start(_focusTimer);
+    }
 
-    private DateTime _lastRoomTick;
+    private void StopRoomTimer()
+    {
+        _timerCoordinator.Stop();
+    }
 
     // ─────────────────────────────────────────────────────────
     // 联机
@@ -396,8 +403,8 @@ public sealed partial class StudyRoomViewModel : ViewModelBase
         // 同时启动全局的专注计时器 —— 这样「专注」页的统计也会算上这一段时间
         _focusTimer.Start(TimeSpan.FromMinutes(minutes), title);
 
-        _lastRoomTick = DateTime.Now;
-        _roomTimer.Start();
+        _timerCoordinator.Start(_focusTimer);
+        _timerCoordinator.Stop();
 
         IsRoomFocusRunning = true;
         UpdateFromRoom();
@@ -407,7 +414,7 @@ public sealed partial class StudyRoomViewModel : ViewModelBase
     [RelayCommand]
     private async Task EndRoomFocusAsync()
     {
-        _roomTimer.Stop();
+        _timerCoordinator.Stop();
 
         var actual = _focusTimer.Elapsed;
 
@@ -492,8 +499,7 @@ public sealed partial class StudyRoomViewModel : ViewModelBase
     public override async Task OnNavigatedToAsync()
     {
         // 房间计时器
-        _roomTimer.Tick -= OnRoomTick;
-        _roomTimer.Tick += OnRoomTick;
+        
 
         // 把本地还开着的房间载入，方便接着用。
         // 用 GetOpenAsync 而不是 GetAllAsync：用户点过「离开」的房间带上离开时间，
@@ -516,23 +522,14 @@ public sealed partial class StudyRoomViewModel : ViewModelBase
         UpdateFromRoom();
     }
 
-    private void OnRoomTick(object? sender, EventArgs e)
+   private void UpdateRoomClock()
     {
-        var now = DateTime.Now;
-        var delta = now - _lastRoomTick;
-        _lastRoomTick = now;
-
-        if (delta > TimeSpan.FromSeconds(5)) delta = TimeSpan.FromMilliseconds(500);
-
-        _focusTimer.Tick(delta);
-
         RoomClockText = FormatClock(_focusTimer.Remaining);
         RoomClockProgress = _focusTimer.Progress;
 
-        // 计时结束
         if (_focusTimer.Phase == FocusPhase.Idle)
         {
-            _roomTimer.Stop();
+            _timerCoordinator.Stop();
             IsRoomFocusRunning = false;
             _ = EndRoomFocusAsync();
         }

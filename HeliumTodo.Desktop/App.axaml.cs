@@ -37,6 +37,7 @@ namespace HeliumTodo.Desktop;
 /// </summary>
 public partial class App : Avalonia.Application
 {
+    
     /// <summary>全局的服务容器（谁需要什么服务，从这里拿）。</summary>
     public static ServiceProvider Services { get; private set; } = null!;
 
@@ -233,6 +234,8 @@ public partial class App : Avalonia.Application
                     baseEx is System.Net.Sockets.SocketException ||
                     baseEx.InnerException is System.Net.Sockets.SocketException)
                 {
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                    {
                     if (_mainWindow?.DataContext is ShellViewModel shell)
                     {
                         // 因为后台线程不能直接操作 UI，必须 Post 回 UI 线程弹窗
@@ -240,6 +243,7 @@ public partial class App : Avalonia.Application
                             shell.ShowAlert("后台任务执行失败：数据库连接超时。"));
                     }
                     e.SetObserved(); // 吃掉异常，阻止进程被后台垃圾回收器干掉
+                    });
                 }
             };
 
@@ -635,7 +639,7 @@ public partial class App : Avalonia.Application
         services.AddSingleton(themeRegistry);
         services.AddSingleton<ThemeService>();
         services.AddSingleton<FocusTimerService>();
-
+        services.AddSingleton<TimerCoordinator>();
         // 壁纸服务：负责解码后的播放与"当前该显示哪一帧"
         services.AddSingleton<WallpaperService>();
 

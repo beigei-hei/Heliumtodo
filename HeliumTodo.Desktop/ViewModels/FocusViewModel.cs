@@ -9,7 +9,6 @@ using HeliumTodo.Desktop.Services;
 using HeliumTodo.Domain.Models;
 using HeliumTodo.Domain.Services;
 using HeliumTodo.Infrastructure;
-
 namespace HeliumTodo.Desktop.ViewModels;
 
 /// <summary>
@@ -29,12 +28,8 @@ public sealed partial class FocusViewModel : ViewModelBase
     private readonly FocusTimerService _timer;
     private readonly AppState _state;
 
-    /// <summary>界面刷新用的定时器（每 250 毫秒跳一次，秒数看起来才顺滑）。</summary>
-    private readonly DispatcherTimer _uiTimer;
-
-    /// <summary>上一次 Tick 的时间，用来算「过了多久」。</summary>
-    private DateTime _lastTick;
-
+    /// <summary>全局唯一的UI定时器协调器。</summary>
+    private readonly TimerCoordinator _timerCoordinator;
     /// <summary>本次专注是从哪条预订记录开始的（用来更新那条记录）。</summary>
     private FocusSession? _runningFromReservation;
 
@@ -52,9 +47,9 @@ public sealed partial class FocusViewModel : ViewModelBase
         _timer.StateChanged += (_, _) => UpdateFromTimer();
         _timer.FocusCompleted += OnFocusCompleted;
 
-        _uiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
-        _uiTimer.Tick += OnUiTick;
-
+        _timerCoordinator = (TimerCoordinator)services.GetService(typeof(TimerCoordinator))!;
+        
+        _timerCoordinator.Tick += (_, _) => UpdateFromTimer();
         _state.DataChanged += async (_, type) =>
         {
             if (type.Includes(AppDataType.Focus | AppDataType.Todos))
@@ -315,20 +310,6 @@ public sealed partial class FocusViewModel : ViewModelBase
     // 计时器驱动的界面刷新
     // ─────────────────────────────────────────────────────────
 
-    private void OnUiTick(object? sender, EventArgs e)
-    {
-        var now = DateTime.Now;
-        var delta = now - _lastTick;
-        _lastTick = now;
-
-        // 防止电脑休眠后醒来一次性补上几个小时
-        if (delta > TimeSpan.FromSeconds(5))
-        {
-            delta = TimeSpan.FromMilliseconds(250);
-        }
-
-        _timer.Tick(delta);
-    }
 
     /// <summary>把计时器的状态搬到界面上。</summary>
     private void UpdateFromTimer()
@@ -455,16 +436,14 @@ public sealed partial class FocusViewModel : ViewModelBase
 
     private void RestartUiTimer()
     {
-        _lastTick = DateTime.Now;
-        _uiTimer.Start();
+        _timerCoordinator.Start(_timer);
     }
 
     private void StopUiTimer()
     {
-        _uiTimer.Stop();
+        _timerCoordinator.Stop();
         UpdateFromTimer();
     }
-
     // ─────────────────────────────────────────────────────────
     // 加载
     // ─────────────────────────────────────────────────────────

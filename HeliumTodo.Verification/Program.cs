@@ -62,6 +62,7 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+
         Console.OutputEncoding = System.Text.Encoding.UTF8;
 
         // ⚠️ 这件事必须做在一切之前。
@@ -273,7 +274,27 @@ public static class Program
         {
             return RunAnimCheck(services);
         }
+        if (args.Contains("--test-focus"))
+        {
+            Console.WriteLine("── 开始验证 FocusTimerService 状态机 ──");
+            var timer = new HeliumTodo.Domain.Services.FocusTimerService();
+            
+            // 1. 专注结束进入休息
+            timer.Start(TimeSpan.FromMinutes(25));
+            timer.Tick(TimeSpan.FromMinutes(25)); 
+            Console.WriteLine($"[{(timer.Phase == HeliumTodo.Domain.Services.FocusPhase.Break ? "通过" : "失败")}] 专注结束进入休息（当前：{timer.Phase}）");
 
+            // 2. 休息中暂停/继续
+            timer.Pause();
+            timer.Resume();
+            Console.WriteLine($"[{(timer.Phase == HeliumTodo.Domain.Services.FocusPhase.Break ? "通过" : "失败")}] 休息中暂停再继续不丢失状态（当前：{timer.Phase}）");
+
+            // 3. 休息结束回到空闲
+            timer.Tick(timer.ShortBreakDuration);
+            Console.WriteLine($"[{(timer.Phase == HeliumTodo.Domain.Services.FocusPhase.Idle ? "通过" : "失败")}] 休息结束回到空闲（当前：{timer.Phase}）");
+
+            return 0;
+        }
 
 
         // ── 外观开关（截图用，必须在页面/外壳渲染之前生效）──
