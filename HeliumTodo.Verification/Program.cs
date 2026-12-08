@@ -754,7 +754,18 @@ public static class Program
 
         if (task.IsFaulted && task.Exception is not null)
         {
-            throw task.Exception.GetBaseException();
+            var baseEx = task.Exception.GetBaseException();
+            
+            // 由于在debug环境下可能会出现数据库缺失，先行加入一个保险机制防止程序崩溃
+            if (baseEx.GetType().Name == "RetryLimitExceededException" || 
+                baseEx.InnerException is System.Net.Sockets.SocketException)
+            {
+                Console.WriteLine($"   [警告] 数据库未连接，跳过此页面的数据加载。");
+                return;
+            }
+            
+            // 如果此段报错并非由于数据库造成的，则正常抛出报错
+            throw baseEx;
         }
     }
 
