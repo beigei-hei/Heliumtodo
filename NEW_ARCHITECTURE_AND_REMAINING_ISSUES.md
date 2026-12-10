@@ -1,14 +1,14 @@
 # Helium Todo 剩余问题核查报告与新版项目架构设计
 
-> **分析对象**：`D:\代码\dsh project\Helium todo demo`（C# 14 / .NET 10 + Avalonia 12.1.5 + FluentAvaloniaUI 3.1.0 + PostgreSQL 17，版本 `0.5.0-alpha`）
-> **当前基线提交**：`3cf32c6 修复selftest出现测试假绿通问题`（`dev` 分支，紧随 `cbe29d8`、`22cc1f2`、`133635b`、`1ff32fc`）
-> **性质说明**：仅基于源码审查与实机/离线命令实测结果编制，未改动任何现有源码。
+> **分析对象**：`D:\代码\dsh project\Helium todo demo`（C# 14 / .NET 10 + Avalonia 12.1.5 + FluentAvaloniaUI 3.1.0 + PostgreSQL 17，源码版本 `0.5.2.2-alpha`）
+> **当前基线提交**：`794bd2b version update to 0.5.2.1-alpha，移除残留的动态壁纸支持，尝试拆分业务层`（`dev` 分支，工作区在本轮文档编辑前干净）
+> **性质说明**：基于源码审查、实机/离线命令实测与当前工作区状态编制；本轮只更新文档，不改源码、不提交。
 
 ---
 
 ## 一、已修复项复核与当前门禁实测状态
 
-对比 `dc21a33`（问题记录基线）与你最新推送的 5 次提交（`cbe29d8`..`3cf32c6`），以下工程化问题**已确认修复**：
+对比 `dc21a33`（问题记录基线）与当前 `dev` 分支（`cbe29d8`..`794bd2b`），以下工程化问题**已确认修复**：
 
 1. **程序集改名残留同步修复（`cbe29d8`、`22cc1f2`）**：
    - [Program.cs](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Verification/Program.cs#L2507) 中 `"HeliumTodo.Desktop.dll"` 已更新为 `"HeliumTodo.dll"`，并重新生成了 [UI_TEXT_MAP.md](file:///D:/代码/dsh%20project/Helium%20todo%20demo/UI_TEXT_MAP.md)（926 行）。
@@ -18,20 +18,21 @@
    - 新增 [SelfTestSkippedException.cs](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Tests/SelfTestSkippedException.cs)，重构 [BackupTests.cs](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Tests/BackupTests.cs)、[ConcurrencyTests.cs](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Tests/ConcurrencyTests.cs)、[StorageDiscoveryTests.cs](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Tests/StorageDiscoveryTests.cs)、[StudyRoomRepositoryTests.cs](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Tests/StudyRoomRepositoryTests.cs) 与 [PostgresTestDatabase.cs](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Tests/PostgresTestDatabase.cs)，不再吞掉连接失败，也不再将未连接数据库的跳过用例计为 `[通过]`。
    - [HeliumTodo.SelfTest/Program.cs](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.SelfTest/Program.cs) 新增 `[跳过]` 统计分类与 `async void` 测试方法拦截。
 
-### 当前最新实测结果（2026-12-10，Phase 1 完成后）
+### 当前最新实测结果（2026-12-10 19:10，Phase 1 + Backup 归位后）
 
 > 说明：当前测试环境未运行本地 PostgreSQL 17 服务（`127.0.0.1:5432/55432` 无监听），且未设置 `HELIUM_TEST_POSTGRES`。
 
 | 检查项 | 实测结果 | 详细数据与现象 |
 | --- | --- | --- |
-| `dotnet build --no-restore HeliumTodo.slnx -c Debug -m:1 -nodeReuse:false` | ✅ 通过 | `0 个警告 0 个错误`，退出码 `0`（注：在当前受限沙箱下直接并发 `dotnet build --no-restore HeliumTodo.slnx -c Debug` 仍因 MSBuild 多节点通信返回 `1` 且报 `0 警告 0 错误`，此为沙箱多进程限制） |
+| `dotnet build --no-restore HeliumTodo.slnx -c Debug -m:1 -nodeReuse:false` | ✅ 通过 | 2026-12-10 19:10 实测：`0 个警告 0 个错误`，退出码 `0`，用时 3.16 s；7 个项目全部生成成功。Backup 拆分后的 using 链已编译通过。 |
+| `git status --short` | ✅ 干净 | 本轮文档编辑前无未提交改动；HEAD = `794bd2b`。 |
 | `dotnet HeliumTodo.SelfTest\bin\Debug\net10.0\HeliumTodo.SelfTest.dll` | ⚠️ 诚实跳过 | 合计 **206**：**通过 187** · **跳过 19** · **失败 0**（本次未重跑，沿用 2026-12-08 结果；用时 545 ms，退出码 `0`）。19 个需要真实 PostgreSQL 17 的测试（`BackupTests` 14 + `StudyRoomRepositoryTests` 3 + `ConcurrencyTests` 1 + `StorageDiscoveryTests` 1）已明确标记 `[跳过]` |
 | `HeliumTodo.Verification.dll --copy-check` | ✅ 已恢复通过 | 退出码 `0`：解析 723 条清单条目、拆出 679 段用户可见字面量，**679/679** 全部在 4 个编译产物 DLL 中找到 |
 | `HeliumTodo.Verification.dll --theme-check` | ✅ 通过 | 退出码 `0`，`主题自检全部通过 ✔（共 9 项）` |
 | `HeliumTodo.Verification.dll --behavior-check` | ✅ 通过 | 退出码 `0`，挂载与解绑断言全部通过 |
 | `HeliumTodo.Verification.dll --layout-check` | ✅ 通过 | 退出码 `0`：6 页 × 6 项全绿；每页 x=12、右边缘=1388、顶端 `y=64`、标题字号 24、标题与卡片左边缘差 4px |
 | `HeliumTodo.Verification.dll --test-focus` | ✅ 通过 | 3/3 全绿：专注→休息（Break）、休息中暂停/继续不丢状态（Break）、休息结束→空闲（Idle） |
-| `pwsh tools/check-file-integrity.ps1` | ✅ 已更新 | 231 个源文件指纹已写入 `tools/file-hashes.json`（2026-12-10） |
+| `pwsh tools/check-file-integrity.ps1` | ✅ 已更新 | 230 个源文件指纹已写入 `tools/file-hashes.json`（2026-12-10，删除 `PlaybackLimits` 后） |
 
 ### Phase 1 已完成项（2026-12-10）
 
@@ -40,14 +41,26 @@
 - **全局异常兜底**：`Dispatcher.UIThread.UnhandledException` 与 `TaskScheduler.UnobservedTaskException` 拦截 `RetryLimitExceededException` / `SocketException` / `ConcurrencyConflictException`，弹 `ShellViewModel.ShowAlert` 而非闪退；后台线程访问 UI 一律经 `Dispatcher.UIThread.Post` 包裹。
 - **`FocusTimerService` 状态机修复**：`Break` 阶段 `Tick` 不再直接 `return`；新增 `CompletedCyclesInRound` / `ShortBreakDuration` / `LongBreakDuration` 支持长休息；`_phaseBeforePause` 修复休息阶段 `Pause/Resume` 状态错乱。
 - **`TimerCoordinator` 统一定时器**：新增 `HeliumTodo.Desktop/Services/TimerCoordinator.cs`（单例 `DispatcherTimer` 250ms），持有当前 `FocusTimerService` 并广播 `Tick` / `TimerStateChanged`；`FocusViewModel` 与 `StudyRoomViewModel` 均已删除各自的 `_uiTimer` / `_roomTimer` / `_lastTick` / `_lastRoomTick` / `OnRoomTick`，改为订阅全局 `Tick`。
-- **版本号统一出口**：`Directory.Build.props` 定义 `<Version>0.5.0-alpha</Version>`，`HeliumTodo.Domain/VersionInfo.cs` 从 `AssemblyInformationalVersion` 解析并剥离 `+hash`；`ShellViewModel.VersionText`（左栏底部）与 `SettingsViewModel.AppVersion`（设置页）均调用 `VersionInfo`。
-- **门禁实测**：`dotnet build` = 0 警告 0 错误；`--layout-check` = 6 页 × 6 项全通过；`--test-focus` = 3 项全绿；`file-integrity` 基线已更新 231 个文件。
+- **版本号统一出口**：`Directory.Build.props` 当前定义 `<Version>0.5.2.2-alpha</Version>` 与 `<AssemblyVersion>0.5.2.2</AssemblyVersion>`，`HeliumTodo.Domain/VersionInfo.cs` 从 `AssemblyInformationalVersion` 解析并剥离 `+hash`；`ShellViewModel.VersionText`（左栏底部）与 `SettingsViewModel.AppVersion`（设置页）均调用 `VersionInfo`。
+- **门禁实测**：`dotnet build` = 0 警告 0 错误（3.16 s）；`--layout-check` = 6 页 × 6 项全通过；`--test-focus` = 3 项全绿；`file-integrity` 基线已更新 230 个文件。
+
+### Phase 1.5：Domain 残留清理与 Backup 归位（2026-12-10）
+
+- **动态壁纸残留清理（已包含在 HEAD `794bd2b`）**：删除 `HeliumTodo.Domain/Media/PlaybackLimits.cs` 与 `HeliumTodo.Tests/PlaybackLimitsTests.cs`，`HeliumTodo.Domain/Media/` 目录已不存在；`WallpaperService` 移除 `DispatcherTimer`、`Start/Stop`、`AdvanceFrame`、`ScheduleNextFrame`、`OnTimerTick`、`FrameDelays`、`IsAnimated`、`DroppedFrameCount`；`DecodedWallpaper` 只保留单帧 `Frame`；`InteractionQuality`、`ShellViewModel`、`MainWindow.axaml.cs` 与 `Verification/Program.cs` 的动画分支同步删除。当前只保留静态壁纸解码、取色、遮罩与几何算法。
+- **Backup 契约/实现归位（当前 HEAD 已包含并编译通过）**：
+  - `HeliumTodo.Application/Backup/BackupFormat.cs`、`BackupManifest.cs`、`BackupInspection.cs` 的 namespace 为 `HeliumTodo.Application.Backup`。
+  - `HeliumTodo.Infrastructure/Backup/BackupPackageReader.cs`、`BackupPackageWriter.cs` 的 namespace 为 `HeliumTodo.Infrastructure.Backup`，两个文件均 `using HeliumTodo.Application.Backup;`。
+  - `DataBackupService.cs` 与 `BackupTests.cs` 同时使用 `HeliumTodo.Application.Backup` 与 `HeliumTodo.Infrastructure.Backup`；`BackupExportResult.cs`、`BackupImportResult.cs` 只依赖 Application 契约。
+  - `HeliumTodo.Domain/Backup/` 已空，可在确认无引用后删除；`HeliumTodo.Domain.csproj` 无需改动（SDK 默认 glob）。
+- **Networking 尚未归位**：`HeliumTodo.Domain/Networking/PeerTransport.cs`、`PeerEndpoint.cs`、`PeerMessage.cs` 仍在 Domain；`HeliumTodo.Application/Networking/` 与 `HeliumTodo.Infrastructure/Networking/` 尚不存在；`LanPeerTransport`、`LocalOnlyPeerTransport` 仍在 Infrastructure 根目录。下一步按“`PeerTransport` → `Application/Networking`，`PeerEndpoint`/`PeerMessage` → `Infrastructure/Networking`”的顺序拆。
+- **版本号**：`Directory.Build.props` 当前为 `<Version>0.5.2.2-alpha</Version>`、`<AssemblyVersion>0.5.2.2</AssemblyVersion>`；文档头部已同步。
+- **构建**：`dotnet build --no-restore HeliumTodo.slnx -c Debug -m:1 -nodeReuse:false` = 0 警告 0 错误（3.16 s），7 个项目全部成功。
 
 ---
 
 ## 二、剩余未修复问题清单
 
-以下问题在 `cbe29d8`..`3cf32c6` 中均未被修改；**Phase 1（2026-12-10）已修复第 2 项与第 3 项的布局/全局兜底部分**，其余仍存在于当前代码库中（同时补充了本次新核实的 DI 断链导致的桌面通知失效问题）：
+以下问题最初在 `cbe29d8`..`3cf32c6` 中均未被修改；截至 2026-12-10，**Phase 1 已修复第 2 项与第 3 项的布局/全局兜底，Phase 1.5 已完成动态壁纸清理与 Backup 归位**；其余仍存在于当前代码库中（同时补充了本次新核实的 DI 断链导致的桌面通知失效问题）：
 
 ### P0 阻断级：核心流程失效或直接崩溃
 
@@ -75,8 +88,8 @@
 6. **`xmin` 乐观并发锁在业务仓储中被彻底绕过**：`TodoRepository`、`ScheduleRepository`、`FocusRepository`、`StudyRoomRepository` 在更新时均先 `FindAsync(id)` 拉取数据库最新 `xmin` 再 `CurrentValues.SetValues(item)`，完全屏蔽并发冲突检测；若记录已被他端删除还会误走 `Add` 插回。
 7. **环境变量密码倒灌进明文配置**：[AppConfig.cs:501-512](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Application/Configuration/AppConfig.cs#L501-L512) 的 `GetStorageSettings()` 直接修改 `Current.Storage.Password`，一旦后续执行 `ConfigService.Save()`，就会把 `HELIUM_DB_PASSWORD` 明文写入 `config.json`。
 8. **`LanPeerTransport` 传输与并发问题**：无参 `new TcpClient()` 设 `DualMode = true` 隐患；`StreamReader.ReadLineAsync()` 在校验 `MaxLineBytes` 前无长度限制；未实现 `Welcome` 全量成员下发；拒绝房间码前后错误触发成员上下线；断线后未广播新 `Peers`；`StopAsync` 未回收 `_cts` 与心跳循环且 `_displayName` 在构造期写死。
-9. **备份合并导入与迁移外键问题**：[DataBackupService.cs:447,482](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Infrastructure/DataBackupService.cs#L447) 使用合并前 `todoIds` 校验外键导致新导入待办与专注关联被置空、新增房间未更新 `roomIdMap`、`DateTimeKind.Utc` 写入 `timestamp without time zone` 风险，以及 `StudyRoomMessages` 缺少级联外键。
-10. **领域算法边界漏算**：`ReminderPlanner` 漏算跨午夜提前提醒且未拦截 `lead < 0`；`DayTimelineBuilder` 的 `FindFreeSlots` / `DetectDeadlineConflicts` 仅扫描 `Schedule` 而无视已排期待办和专注块，且待办/日程跨天不延续到次日。
+9. **备份合并导入与迁移外键问题（契约归位已完成，合并逻辑仍未修）**：`BackupFormat/Manifest/Inspection` 已归 `Application.Backup`，`BackupPackageReader/Writer` 已归 `Infrastructure.Backup`，using 链编译通过；但 [DataBackupService.cs:447,482](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Infrastructure/DataBackupService.cs#L447) 仍使用合并前 `todoIds` 校验外键导致新导入待办与专注关联被置空、新增房间未更新 `roomIdMap`、`DateTimeKind.Utc` 写入 `timestamp without time zone` 风险，以及 `StudyRoomMessages` 缺少级联外键。
+10. **领域算法边界漏算（部分修复）**：`DayTimelineBuilder` 已把前一日跨午夜日程、`PlannedTodo` 与 `FocusReservation/RunningFocus` 纳入时间轴与冲突检测，并裁剪跨天日程/待办；但 `OverloadThreshold` 仍写死 12 小时，`ReminderPlanner` 仍只按“当天”计算 `startToday`，未扫描前一日 `[00:00, lead]` 区间，也未拦截负数 `lead`。
 11. **启动自愈顺序倒置与资源/线程泄漏**：`TryRepairLocalStorage` 排在 `EnsureLocalDatabase`（拉起便携 PostgreSQL）之前；`async void` 事件刷新无重入锁；壁纸与 `RenderTargetBitmap` 重建未及时 `Dispose()`、模糊滑块无防抖/取消令牌；`TrayService.Dispose` 发 `WM_NULL` 无法退出 `GetMessageW` 且与 `ShowBalloon` 无锁并发；`App` 退出未释放 `ServiceProvider`。
 
 ### P2–P3 中低优先级与工程债务
@@ -96,9 +109,9 @@
 
 经过逐层代码审计，上述绝大部分问题并非孤立的“手滑”，而是**现有工程架构在经历 3 次 UI 重构和 SQLite→PostgreSQL 迁移后，边界彻底失守**造成的系统性病变：
 
-1. **`HeliumTodo.Application` 形同虚设，业务规则下沉到 ViewModel，数据层直接暴露给界面**
-   - 核查当前 `HeliumTodo.Application` 目录，全部代码仅有 `AppConfig`、配置枚举、`Result`、`ConcurrencyConflictException`、`INotificationService`、已停用的 `IHeliumPlugin`/`IIpcChannel`，以及唯一一个半成品 `StudyRoomService`。
-   - 待办、日程、专注、工作流、备份全部**没有应用服务/用例层**，也没有仓储抽象接口。`Desktop` 的 ViewModel（以及 `App.axaml.cs`、`Verification`）直接构造并调用 `TodoRepository`、`ScheduleRepository`、`FocusRepository`、`StudyRoomRepository`、`StorageDiscovery`、`PostgresConnection` 等 `Infrastructure` 具体实现类。
+1. **`HeliumTodo.Application` 仍偏薄，业务规则下沉到 ViewModel，数据层直接暴露给界面**
+   - 当前 `HeliumTodo.Application` 除 `AppConfig`、配置枚举、`Result`、`ConcurrencyConflictException`、`INotificationService`、已停用的 `IHeliumPlugin`/`IIpcChannel`、半成品 `StudyRoomService` 外，已新增 `Backup/` 三个契约文件（`BackupFormat`、`BackupManifest`、`BackupInspection`）；但待办、日程、专注、工作流仍没有应用服务/用例层，也没有仓储抽象接口。
+   - 备份目前只有包格式/清单/检查契约，仍无 `ExportBackupUseCase` / `ImportBackupUseCase`。`Desktop` 的 ViewModel（以及 `App.axaml.cs`、`Verification`）仍直接构造并调用 `TodoRepository`、`ScheduleRepository`、`FocusRepository`、`StudyRoomRepository`、`StorageDiscovery`、`PostgresConnection` 等 `Infrastructure` 具体实现类。
 2. **伪依赖注入（Service Locator 反模式）+ 手工实例化断裂**
    - 虽然 DI 容器已引入 `Microsoft.Extensions.DependencyInjection`，但 [ShellViewModel.cs:178-202](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Desktop/ViewModels/ShellViewModel.cs#L178-L202) 仍直接 `new XxxViewModel(_services)`，6 个页面 ViewModel 全部在构造函数接收 `IServiceProvider` 并内部 `GetService(...)!` 强转。
    - 页面 VM、后台提醒 `ReminderService`、`TrayService` 未统一纳入 DI 生命周期管理，直接酿成了 **`TrayService` 未入容器导致 `WindowsToastNotifier` 永远失效** 的隐蔽 Bug。
@@ -183,6 +196,7 @@ HeliumTodo.Application/
 ├── Configuration/
 │   ├── ISettingsStore.cs               # 统一的不可变/快照配置读写与防抖落盘接口
 │   └── StorageRuntimeOptions.cs        # 环境变量覆盖计算后的“只读有效连接配置”，永不回写 AppConfig
+├── Backup/                             # ✅ 已迁入：BackupFormat / BackupManifest / BackupInspection
 ├── Features/                           # 按功能切片的 UseCases（Result<T> 返回，不向外抛裸异常）
 │   ├── Dashboard/                      # GetDayWorkflowUseCase（组装时间轴+统计+冲突）
 │   ├── Todos/                          # ListTodos / CreateTodo / UpdateTodo / ToggleTodo / ScheduleTodo / DeleteTodo
@@ -193,6 +207,8 @@ HeliumTodo.Application/
 │   └── Backup/                         # ExportBackupUseCase / ImportBackupUseCase
 └── Dto/                                # UI 专用的不可变展示/编辑 DTO（携带 Id + RowVersion）
 ```
+
+> 当前实际落地：`Application/Backup/` 已存在；`Application/Networking/` 尚未建立，`IPeerTransport` / `PeerStatus` / `PeerPresence` / `PeerChatMessage` 仍在 `Domain/Networking/PeerTransport.cs`。
 
 **四个关键机制设计：**
 
@@ -220,6 +236,8 @@ HeliumTodo.Application/
 ---
 
 #### （3）`HeliumTodo.Infrastructure`：可信赖的数据并发、安全协议与备份
+
+> 当前落地进度：`Infrastructure/Backup/` 已建立（`BackupPackageReader.cs`、`BackupPackageWriter.cs`）；`Infrastructure/Networking/` 尚未建立，`LanPeerTransport.cs`、`LocalOnlyPeerTransport.cs` 仍在项目根目录。
 
 1. **修复全部仓储的 `xmin` 乐观并发检查**：
    - 保持 `AsNoTracking()` 读取以节省桌面端内存（同时修正 `DataServiceCollectionExtensions.cs` 中与注释矛盾的 `TrackAll` 默认配置），查询时将数据库 `xmin` 投影回实体的 `RowVersion`。
@@ -293,8 +311,9 @@ HeliumTodo.Desktop/
 | 阶段 | 核心目标 | 主要动作与验收点 |
 | --- | --- | --- |
 | **Phase 0：目录与残余清理** | 消除历史噪音 | 删除空遗留目录 `HeliumTodo.Core/`、`HeliumTodo.Data/`、`HeliumTodo.RenderCheck/` 与过时 `Data/helium.db`；修正 `WindowsToastNotifier.cs` SPDX 头顺序；清理口语化调试文案并同步 `UI_TEXT_MAP.md`；统一更新 `file-integrity` 指纹基线 |
-| **Phase 1：P0 阻断止血** | 🟡 核心完成（2026-12-10），剩余 TrayHost / 密码隔离 | 已完成：`FocusView.axaml` 浮层 `NoticeBar` 使 `--layout-check` 6 页全绿；`FocusTimerService` 休息阶段 `Tick`、长休息与 `Pause/Resume`；全局 `TimerCoordinator` 统一驱动 `FocusViewModel` / `StudyRoomViewModel`；`Dispatcher.UIThread.UnhandledException` + `TaskScheduler.UnobservedTaskException` 兜底；`HELIUM_SKIP_DB=1` 门禁隔离；`file-integrity` 231 文件基线更新。未完成：`TrayHost` 注入 `WindowsToastNotifier`、`HELIUM_DB_PASSWORD` 不写回配置、各页面命令级 `try/catch` |
-| **Phase 2：Application 抽离与协调器落地** | 消灭状态撕裂与双定时器 | 在 `Application` 建立仓储接口与 UseCase；上线全局 `TimerCoordinator` 与 `StudyRoomCoordinator`；修复 `LanPeerTransport` 的 `StartAsync`、`Welcome` 协议、限长读取与 `Peers` 广播；修复 `xmin` 仓储并发更新与 `DataBackupService` 合并外键 |
+| **Phase 1：P0 阻断止血** | 🟡 核心完成（2026-12-10），剩余 TrayHost / 密码隔离 | 已完成：`FocusView.axaml` 浮层 `NoticeBar` 使 `--layout-check` 6 页全绿；`FocusTimerService` 休息阶段 `Tick`、长休息与 `Pause/Resume`；全局 `TimerCoordinator` 统一驱动 `FocusViewModel` / `StudyRoomViewModel`；`Dispatcher.UIThread.UnhandledException` + `TaskScheduler.UnobservedTaskException` 兜底；`HELIUM_SKIP_DB=1` 门禁隔离；`file-integrity` 230 文件基线更新。未完成：`TrayHost` 注入 `WindowsToastNotifier`、`HELIUM_DB_PASSWORD` 不写回配置、各页面命令级 `try/catch` |
+| **Phase 1.5：Domain 残留清理与 Backup 归位** | ✅ 完成（2026-12-10） | 删除 `PlaybackLimits` 与动态壁纸播放死代码，静态壁纸单帧化；`BackupFormat/Manifest/Inspection` 迁 `Application.Backup`，`BackupPackageReader/Writer` 迁 `Infrastructure.Backup`，using 链编译通过；`dotnet build` 0 警告 0 错误。**Networking 归位未开始。** |
+| **Phase 2：Application 抽离与协调器落地** | 🟡 进行中（Backup 已归位，Networking 未动） | 已完成：`Backup` 契约/实现拆分并编译通过。待做：按表把 `PeerTransport` 迁 `Application.Networking`、`PeerEndpoint/PeerMessage` 迁 `Infrastructure.Networking`；在 `Application` 建立仓储接口与 UseCase；把现有 Desktop `TimerCoordinator` 抽象为 Application 协调器；修复 `LanPeerTransport` 的 `StartAsync`、`Welcome` 协议、限长读取与 `Peers` 广播；修复 `xmin` 仓储并发更新与 `DataBackupService` 合并外键 |
 | **Phase 3：Desktop 去服务定位器与 UI Token 收敛** | 清理视图耦合与深色穿帮 | 移除 6 个页面 VM 的 `IServiceProvider`；迁移时间轴颜色进 `ThemeDictionaries` 并接入 `TimelineBuildOptions`、`LongBreakMinutes`；决定自控守护开关去留；修复 `SettingsView` 重启遮罩位置与卡片内缩规范 |
 | **Phase 4：测试分层与文档归一** | 固化新版架构门禁 | 补全全层 `ArchitectureTests`；`Verification` 纯 UI 检查接入内存测试宿主并隔离沙盒配置；更新 `ARCHITECTURE.md` / `DEVELOPMENT_SPEC.md` / `PROGRESS.md`，废止过时 0.3.5 / SQLite / Material 说明 |
 

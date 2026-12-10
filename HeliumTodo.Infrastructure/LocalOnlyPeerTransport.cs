@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2025 Helium Todo contributors
 // SPDX-License-Identifier: GPL-3.0-only
 
+using HeliumTodo.Application.Networking;
 
-using HeliumTodo.Domain.Networking;
 
 namespace HeliumTodo.Infrastructure;
 
@@ -82,7 +82,7 @@ public sealed class LocalOnlyPeerTransport : IPeerTransport
     }
 
     /// <summary>本地模式没有别的成员，地址表永远是空的。</summary>
-    public IReadOnlyList<HeliumTodo.Domain.Networking.PeerAddressInfo> Peers => Array.Empty<HeliumTodo.Domain.Networking.PeerAddressInfo>();
+    public IReadOnlyList<PeerAddressInfo> Peers => Array.Empty<PeerAddressInfo>();
 
     public event EventHandler? PeersChanged
     {

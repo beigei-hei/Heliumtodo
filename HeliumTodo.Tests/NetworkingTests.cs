@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2025 Helium Todo contributors
 // SPDX-License-Identifier: GPL-3.0-only
 
-using HeliumTodo.Domain.Networking;
+using HeliumTodo.Application.Networking;
+using HeliumTodo.Infrastructure.Networking;
 using HeliumTodo.Infrastructure;
 using Xunit;
 

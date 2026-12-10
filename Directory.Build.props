@@ -19,9 +19,9 @@
         想显示成「0.5.0.alpha」的话，那属于界面上怎么展示的问题，改界面文字就行，
         但这里（程序集版本）必须是合法格式。
     -->
-    <Version>0.5.2.1-alpha</Version>
-    <AssemblyVersion>0.5.2.1</AssemblyVersion>
-    <FileVersion>0.5.2.1</FileVersion>
+    <Version>0.5.2.2-alpha</Version>
+    <AssemblyVersion>0.5.2.2</AssemblyVersion>
+    <FileVersion>0.5.2.2</FileVersion>
 
     <!-- 产品信息 -->
     <Product>Helium Todo</Product>

@@ -4,7 +4,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace HeliumTodo.Domain.Backup;
+namespace HeliumTodo.Application.Backup;
 
 /// <summary>清单里记录的一个文件：位置、大小、SHA256。</summary>
 public sealed class BackupFileEntry

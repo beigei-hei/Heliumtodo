@@ -3,8 +3,9 @@
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using HeliumTodo.Application.Networking;
 
-namespace HeliumTodo.Domain.Networking;
+namespace HeliumTodo.Infrastructure.Networking;
 
 /// <summary>消息类型。用字符串而不是数字，抓包 / 看日志时一眼能认出来。</summary>
 public static class PeerMessageKinds
@@ -123,20 +124,7 @@ public sealed record PeerMessage
 /// 这是 EasyTier 那种节点互相直连的基础。本项目的消息仍然走房主转发，
 /// 但地址表已经交给了每个客户端（界面能看到，将来要做直连也不用改协议）。
 /// </summary>
-public sealed record PeerAddressInfo
-{
-    /// <summary>对方的节点 id。</summary>
-    public string PeerId { get; init; } = "";
 
-    /// <summary>对方的显示名。</summary>
-    public string DisplayName { get; init; } = "";
-
-    /// <summary>对方的地址（host:port，IPv6 带方括号）。</summary>
-    public string Endpoint { get; init; } = "";
-
-    /// <summary>到对方的往返延迟（毫秒）；0 表示还没测出来。</summary>
-    public int RoundTripMs { get; init; }
-}
 
 /// <summary>
 /// 消息的序列化 / 反序列化。

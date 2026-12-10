@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2025 Helium Todo contributors
 // SPDX-License-Identifier: GPL-3.0-only
 
-namespace HeliumTodo.Domain.Backup;
+namespace HeliumTodo.Application.Backup;
 
 /// <summary>导入方式。</summary>
 public enum BackupImportMode

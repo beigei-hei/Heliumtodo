@@ -78,7 +78,9 @@ public class FocusTimerServiceTests
         Assert.Equal(TimeSpan.FromMinutes(25), completed.ActualDuration);
 
         // 回到空闲，今日统计累加
-        Assert.Equal(FocusPhase.Idle, timer.Phase);
+        Assert.Equal(FocusPhase.Break, timer.Phase);
+        Assert.Equal(TimeSpan.Zero, timer.Elapsed);
+        Assert.Equal(timer.ShortBreakDuration, timer.PlannedDuration);
         Assert.Equal(TimeSpan.FromMinutes(25), timer.TodayTotal);
         Assert.Equal(1, timer.TodaySessionCount);
     }
@@ -87,13 +89,23 @@ public class FocusTimerServiceTests
     public void 超出计划时间也不会超过总时长()
     {
         var timer = new FocusTimerService();
-        timer.Start(TimeSpan.FromMinutes(25));
+        FocusCompletedEventArgs? completed = null;
+        timer.FocusCompleted += (_, e) => completed = e;
 
+        timer.Start(TimeSpan.FromMinutes(25));
         timer.Tick(TimeSpan.FromMinutes(40));
 
-        Assert.Equal(TimeSpan.FromMinutes(25), timer.Elapsed);
-        Assert.Equal(TimeSpan.Zero, timer.Remaining);
-        Assert.Equal(1.0, timer.Progress, 3);
+        // 完成事件里记录的专注时长被截断在计划时长
+        Assert.NotNull(completed);
+        Assert.Equal(TimeSpan.FromMinutes(25), completed!.ActualDuration);
+        Assert.Equal(TimeSpan.FromMinutes(25), timer.TodayTotal);
+
+        // 此时已经自动进入短休息：休息计时从 0 开始，进度归零
+        Assert.Equal(FocusPhase.Break, timer.Phase);
+        Assert.Equal(TimeSpan.Zero, timer.Elapsed);
+        Assert.Equal(timer.ShortBreakDuration, timer.PlannedDuration);
+        Assert.Equal(timer.ShortBreakDuration, timer.Remaining);
+        Assert.Equal(0.0, timer.Progress, 3);
     }
 
     [Fact]

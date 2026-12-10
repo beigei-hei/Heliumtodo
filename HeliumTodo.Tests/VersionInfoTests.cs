@@ -29,15 +29,14 @@ public class VersionInfoTests
     public void 版本号格式应合法()
     {
         // 允许的两种写法：
-        //   0.0.2          正式版
-        //   0.5.0-alpha      预发布版（横线后面跟标记）
-        // 不允许出现 0.0.2.dev 这种「点后面跟字母」的写法 ——
+        //   0.0.2/0.0.2.0          正式版
+        //   0.5.0-alpha/0.5.2.0      预发布版（横线后面跟标记）
+        // 不允许出现 0.0.2.dev/0.4.0.0.dev 这种「点后面跟字母」的写法 ——
         // 那不是合法的语义化版本，打包工具会拒绝。
-        var pattern = new Regex(@"^\d+\.\d+\.\d+(-[0-9A-Za-z.\-]+)?$");
-
+        var pattern = new Regex(@"^\d+(?:\.\d+){2,3}(?:-[0-9A-Za-z.-]+)?$");
         Assert.True(
             pattern.IsMatch(VersionInfo.Current),
-            $"版本号格式不合法：{VersionInfo.Current}（应为 0.0.2 或 0.5.0-alpha 这样的形式）");
+            $"版本号格式不合法：{VersionInfo.Current}（应为 0.0.2 或 0.5.0.2-alpha 这样的形式）");
     }
 
     [Fact]

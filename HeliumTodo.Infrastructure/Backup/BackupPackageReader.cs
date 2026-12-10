@@ -3,8 +3,9 @@
 
 using System.IO.Compression;
 using System.Security.Cryptography;
+using HeliumTodo.Application.Backup;
 
-namespace HeliumTodo.Domain.Backup;
+namespace HeliumTodo.Infrastructure.Backup;
 
 /// <summary>备份包有问题时抛这个异常。消息是写给人看的，可以直接弹到界面上。</summary>
 public sealed class BackupPackageException : IOException

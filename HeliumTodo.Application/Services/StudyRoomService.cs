@@ -4,7 +4,7 @@
 using HeliumTodo.Application.Configuration;
 using HeliumTodo.Domain.Models;
 
-using HeliumTodo.Domain.Networking;
+using HeliumTodo.Application.Networking;
 
 namespace HeliumTodo.Application.Services;
 
@@ -55,7 +55,7 @@ public sealed class StudyRoomService
     public bool IsConnected => _transport.IsConnected;
 
     /// <summary>已知的成员地址表（谁在哪、延迟多少）。</summary>
-    public IReadOnlyList<HeliumTodo.Domain.Networking.PeerAddressInfo> Peers => _transport.Peers;
+    public IReadOnlyList<PeerAddressInfo> Peers => _transport.Peers;
 
     /// <summary>到房主的往返延迟（毫秒）。0 表示还没测出来。</summary>
     public int RoundTripMs => _transport.RoundTripMs;

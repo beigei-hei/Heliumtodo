@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2025 Helium Todo contributors
 // SPDX-License-Identifier: GPL-3.0-only
 
-namespace HeliumTodo.Domain.Backup;
+namespace HeliumTodo.Application.Backup;
 
 /// <summary>
 /// 备份包（.zip）的格式约定。

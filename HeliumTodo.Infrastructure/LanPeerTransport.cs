@@ -6,7 +6,8 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
-using HeliumTodo.Domain.Networking;
+using HeliumTodo.Application.Networking;
+using HeliumTodo.Infrastructure.Networking;
 
 namespace HeliumTodo.Infrastructure;
 

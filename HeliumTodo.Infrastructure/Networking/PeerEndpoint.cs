@@ -3,8 +3,9 @@
 
 using System.Net;
 using System.Net.Sockets;
+using HeliumTodo.Application.Networking;
 
-namespace HeliumTodo.Domain.Networking;
+namespace HeliumTodo.Infrastructure.Networking;
 
 /// <summary>
 /// 一个对端地址（主机 + 端口）。

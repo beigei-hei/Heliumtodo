@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2025 Helium Todo contributors
 // SPDX-License-Identifier: GPL-3.0-only
 
-namespace HeliumTodo.Domain.Networking;
+namespace HeliumTodo.Application.Networking;
 
 /// <summary>
 /// 网络传输接口 —— 为「自习室多人联机（无中心服务器方案）」预留的接入点。
