@@ -131,13 +131,6 @@ public sealed partial class ShellViewModel : ViewModelBase
 
     private readonly WallpaperService? _wallpaper;
 
-    /// <summary>
-    /// 壁纸是不是会动的（动图 / 视频）。
-    /// 窗口按这个决定"要不要把图预缩放成窗口尺寸"：动图每帧都是新图，
-    /// 预缩放等于每帧多做一次全窗口绘制，不划算（见 WallpaperScaler 的注释）。
-    /// </summary>
-    public bool IsWallpaperAnimated => _wallpaper?.IsAnimated == true;
-
     public ShellViewModel(IServiceProvider services)
     {
         _services = services;
@@ -147,7 +140,7 @@ public sealed partial class ShellViewModel : ViewModelBase
         // 默认停在「今日工作流」
         SelectedItem = MenuItems.FirstOrDefault();
 
-        // 壁纸：订阅"换帧了"，把当前帧搬到自己身上给界面绑定。
+        // 壁纸：订阅"换图或清空了"，把当前图搬到自己身上给界面绑定。
         // 界面直接绑服务上的属性会很别扭（服务不实现属性变更通知），
         // 所以这里做一层转接。
         _wallpaper = services.GetService(typeof(WallpaperService)) as WallpaperService;
@@ -162,7 +155,6 @@ public sealed partial class ShellViewModel : ViewModelBase
 
     private void RefreshWallpaper()
     {
-        OnPropertyChanged(nameof(IsWallpaperAnimated));
         WallpaperImage = _wallpaper?.CurrentFrame;
         IsWallpaperVisible = _wallpaper is { IsLoaded: true } && WallpaperImage is not null;
     }

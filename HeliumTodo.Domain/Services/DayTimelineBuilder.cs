@@ -100,44 +100,72 @@ public static class DayTimelineBuilder
 
     private static void CollectSchedules(DateOnly date, IEnumerable<ScheduleItem> schedules, List<TimelineEntry> entries)
     {
+        var dayStart = date.ToDateTime(TimeOnly.MinValue);
+        var dayEnd = dayStart.AddDays(1);
         foreach (var s in schedules)
         {
             if (!s.IsActive) continue;
-            if (!RecurrenceExpander.OccursOn(s.Start, s.RecurrenceRule, date)) continue;
-
-            // 重复日程：把开始时间换成「目标日期 + 原来的时刻」
-            var startTime = s.Start.TimeOfDay;
-            var endTime = startTime + s.Duration;
-
-            // 跨过午夜的部分裁掉，免得时间轴画出 25:00 这种奇怪的东西
-            if (startTime >= TimeSpan.FromHours(24)) continue;
-            if (endTime > TimeSpan.FromHours(24)) endTime = TimeSpan.FromHours(24);
-
-            entries.Add(new TimelineEntry
+            
+            foreach (var start in OccurrenceStarts(s,date))
             {
-                SourceId = s.Id,
-                Kind = TimelineEntryKind.Schedule,
-                Title = s.Title,
-                Notes = s.Notes,
-                Priority = s.Priority,
-                Start = startTime,
-                End = endTime,
-            });
+                var end = start + s.Duration;
+                if(end <=dayStart || start>=dayEnd) continue;
+
+                var clampedStart = start < dayStart ? dayStart : start;
+                var clampedEnd = end > dayEnd ? dayEnd :end;
+                if(clampedEnd <= clampedStart) continue;
+
+                // 跨过午夜的部分裁掉，免得时间轴画出 25:00 这种奇怪的东西
+                 entries.Add(new TimelineEntry
+                {
+                    SourceId = s.Id,
+                    Kind = TimelineEntryKind.Schedule,
+                    Title = s.Title,
+                    Notes = s.Notes,
+                    Priority = s.Priority,
+                    Start = clampedStart.TimeOfDay,
+                    End = clampedEnd.TimeOfDay,
+                });
+            }
         }
     }
 
-    private static void CollectTodos(DateOnly date, IEnumerable<TodoItem> todos, List<TimelineEntry> entries)
+
+   private static IEnumerable<DateTime> OccurrenceStarts(ScheduleItem schedule, DateOnly date)
     {
+        // 先看前一天：跨午夜日程的前半段
+        var previousDay = date.AddDays(-1);
+        if (RecurrenceExpander.OccursOn(schedule.Start, schedule.RecurrenceRule, previousDay))
+        {
+            yield return previousDay.ToDateTime(TimeOnly.FromTimeSpan(schedule.Start.TimeOfDay));
+        }
+
+        // 再看当天
+        if (RecurrenceExpander.OccursOn(schedule.Start, schedule.RecurrenceRule, date))
+        {
+            yield return date.ToDateTime(TimeOnly.FromTimeSpan(schedule.Start.TimeOfDay));
+        }
+    }
+
+        private static void CollectTodos(DateOnly date, IEnumerable<TodoItem> todos, List<TimelineEntry> entries)
+    {
+        var dayStart = date.ToDateTime(TimeOnly.MinValue);
+        var dayEnd = dayStart.AddDays(1);
+
         foreach (var t in todos)
         {
             if (t.IsCompleted) continue;
             if (!t.PlannedStart.HasValue) continue;
-            if (DateOnly.FromDateTime(t.PlannedStart.Value) != date) continue;
 
-            var startTime = t.PlannedStart.Value.TimeOfDay;
-            var endTime = startTime + t.EstimatedDuration;
-            if (startTime >= TimeSpan.FromHours(24)) continue;
-            if (endTime > TimeSpan.FromHours(24)) endTime = TimeSpan.FromHours(24);
+            var start = t.PlannedStart.Value;
+            var end = start + t.EstimatedDuration;
+
+            // 跨天待办：昨天 23:00 开始、持续 2 小时的，今天 00:00–01:00 也要画出来。
+            if (end <= dayStart || start >= dayEnd) continue;
+
+            var clampedStart = start < dayStart ? dayStart : start;
+            var clampedEnd = end > dayEnd ? dayEnd : end;
+            if (clampedEnd <= clampedStart) continue;
 
             entries.Add(new TimelineEntry
             {
@@ -146,8 +174,8 @@ public static class DayTimelineBuilder
                 Title = t.Title,
                 Notes = t.Category,
                 Priority = t.Priority,
-                Start = startTime,
-                End = endTime,
+                Start = clampedStart.TimeOfDay,
+                End = clampedEnd.TimeOfDay,
             });
         }
     }

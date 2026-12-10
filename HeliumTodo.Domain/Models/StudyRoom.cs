@@ -5,19 +5,6 @@ using System.Text.Json.Serialization;
 
 namespace HeliumTodo.Domain.Models;
 
-/// <summary>
-/// 自习室房间 —— 扩展功能。
-///
-/// 【当前状态：本地占位实现】
-/// 房间数据存在 PostgreSQL 里，单人也能创建、进入、查看。
-/// 多人联机（无中心服务器方案）的接口已经预留好（见 <see cref="Abstractions.IPeerTransport"/>），
-/// 但具体实现标记为「暂缓」，不影响现在的编译和运行。
-///
-/// 无中心服务器（P2P）思路备忘（以后实现时按这个来）：
-///   1. 房主创建房间 → 生成一个房间码（例如 6 位字符）。
-///   2. 想加入的人输入房间码 → 通过局域网广播（UDP 组播）或手动填 IP 找到房主。
-///   3. 成员之间直接点对点连接，同步「谁在专注、还剩多久」，不经过任何服务器。
-/// </summary>
 public class StudyRoom
 {
     /// <summary>数据库主键。</summary>

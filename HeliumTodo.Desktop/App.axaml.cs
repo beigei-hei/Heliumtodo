@@ -122,8 +122,8 @@ public partial class App : Avalonia.Application
         var themeService = Services.GetRequiredService<ThemeService>();
         var wallpaper = Services.GetRequiredService<WallpaperService>();
 
-        // 壁纸播放过程中每换一帧都会发 Changed。
-        // 强调色只跟壁纸的主色调有关（解码时就算好了，不随帧变），
+        // 换壁纸或清空壁纸时都会发 Changed。
+        // 强调色只跟壁纸的主色调有关（解码时就算好了），
         // 所以重复调用是安全的 —— ThemeService 内部会比对参数，没变就直接返回。
         wallpaper.Changed += (_, _) => themeService.ApplyFor(configService.Current, wallpaper);
 
@@ -364,10 +364,6 @@ public partial class App : Avalonia.Application
             window.FinishAnimationsImmediately();
             window.Hide();
 
-            // 窗口藏起来以后没人看得到壁纸，但动图的定时器不会自己停。
-            // 不停的话，后台会一直按帧解码 + 上传纹理 —— 一个只在托盘里待着的
-            // 程序却在烧 CPU，这跟"后台常驻"的初衷正好相反。
-            Services.GetRequiredService<WallpaperService>().Stop();
             LogBackground(trayReady
                 ? "[窗口] 关闭按钮被拦截，已隐藏到托盘（进程继续运行）"
                 : "[窗口] 关闭按钮被拦截，已隐藏（没有托盘图标，再双击程序可唤回）");
@@ -465,9 +461,6 @@ public partial class App : Avalonia.Application
         }
 
         window.Activate();
-
-        // 窗口回来了，动图接着放（静态图调用没有副作用）。
-        Services.GetRequiredService<WallpaperService>().Start();
 
         // Hide/Show 不会触发 Opened，所以这里的出现动画要自己叫一下，
         // 否则"从托盘回来"是硬生生蹦出来的，和第一次打开的手感不一致。

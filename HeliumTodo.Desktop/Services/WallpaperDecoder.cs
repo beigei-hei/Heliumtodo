@@ -10,22 +10,14 @@ using SkiaSharp;
 
 namespace HeliumTodo.Desktop.Services;
 
-/// <summary>解码出来的一张壁纸。</summary>
+/// <summary>解码出来的一张静态壁纸。</summary>
 public sealed class DecodedWallpaper
 {
-    public DecodedWallpaper(
-        int width,
-        int height,
-        IReadOnlyList<Bitmap> frames,
-        IReadOnlyList<int> frameDelays,
-        int sourceFrameCount,
-        AccentColor accent)
+    public DecodedWallpaper(int width, int height, Bitmap frame, AccentColor accent)
     {
         Width = width;
         Height = height;
-        Frames = frames;
-        FrameDelays = frameDelays;
-        SourceFrameCount = sourceFrameCount;
+        Frame = frame;
         Accent = accent;
     }
 
@@ -35,22 +27,12 @@ public sealed class DecodedWallpaper
     /// <summary>解码后的实际高。</summary>
     public int Height { get; }
 
-    /// <summary>每一帧的位图。静态图就只有一帧。</summary>
-    public IReadOnlyList<Bitmap> Frames { get; }
-
-    /// <summary>每一帧停留多久（毫秒），和 <see cref="Frames"/> 一一对应。</summary>
-    public IReadOnlyList<int> FrameDelays { get; }
-
-    /// <summary>原图本来有多少帧（用来告诉用户"这张图 60 帧，为了省内存保留了 30 帧"）。</summary>
-    public int SourceFrameCount { get; }
+    /// <summary>解码后的位图。</summary>
+    public Bitmap Frame { get; }
 
     /// <summary>从这张壁纸里提取出来的强调色。</summary>
     public AccentColor Accent { get; }
-
-    /// <summary>是不是动图。</summary>
-    public bool IsAnimated => Frames.Count > 1;
 }
-
 /// <summary>
 /// 把壁纸文件解码成一张可以直接显示的位图。
 ///
@@ -69,7 +51,6 @@ public static class WallpaperDecoder
     ///
     /// 为什么不能按原图存？
     ///   一张 3840×2160 的壁纸，一帧就要 33 MB（每像素 4 字节）。
-    ///   如果它是 60 帧的动图，光像素数据就是 2 GB —— 直接爆内存。
     ///   而窗口最大也就 4K 屏幕那么大，超过这个尺寸的部分根本看不出来，
     ///   所以在解码阶段就缩小，等于用一次性的画质损失换内存安全。
     /// </summary>
@@ -165,9 +146,7 @@ public static class WallpaperDecoder
             return new DecodedWallpaper(
                 targetWidth,
                 targetHeight,
-                new[] { ToAvaloniaBitmap(snapshot) },
-                new[] { 0 },
-                1,
+                ToAvaloniaBitmap(snapshot),
                 ExtractAccent(snapshot));
         }
         finally

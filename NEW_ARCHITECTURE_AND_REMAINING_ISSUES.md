@@ -18,40 +18,51 @@
    - 新增 [SelfTestSkippedException.cs](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Tests/SelfTestSkippedException.cs)，重构 [BackupTests.cs](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Tests/BackupTests.cs)、[ConcurrencyTests.cs](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Tests/ConcurrencyTests.cs)、[StorageDiscoveryTests.cs](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Tests/StorageDiscoveryTests.cs)、[StudyRoomRepositoryTests.cs](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Tests/StudyRoomRepositoryTests.cs) 与 [PostgresTestDatabase.cs](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Tests/PostgresTestDatabase.cs)，不再吞掉连接失败，也不再将未连接数据库的跳过用例计为 `[通过]`。
    - [HeliumTodo.SelfTest/Program.cs](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.SelfTest/Program.cs) 新增 `[跳过]` 统计分类与 `async void` 测试方法拦截。
 
-### 当前最新实测结果（基于提交 `3cf32c6`）
+### 当前最新实测结果（2026-12-10，Phase 1 完成后）
 
 > 说明：当前测试环境未运行本地 PostgreSQL 17 服务（`127.0.0.1:5432/55432` 无监听），且未设置 `HELIUM_TEST_POSTGRES`。
 
 | 检查项 | 实测结果 | 详细数据与现象 |
 | --- | --- | --- |
 | `dotnet build --no-restore HeliumTodo.slnx -c Debug -m:1 -nodeReuse:false` | ✅ 通过 | `0 个警告 0 个错误`，退出码 `0`（注：在当前受限沙箱下直接并发 `dotnet build --no-restore HeliumTodo.slnx -c Debug` 仍因 MSBuild 多节点通信返回 `1` 且报 `0 警告 0 错误`，此为沙箱多进程限制） |
-| `dotnet HeliumTodo.SelfTest\bin\Debug\net10.0\HeliumTodo.SelfTest.dll` | ⚠️ 诚实跳过 | 合计 **206**：**通过 187** · **跳过 19** · **失败 0**（用时 545 ms，退出码 `0`）。19 个需要真实 PostgreSQL 17 的测试（`BackupTests` 14 + `StudyRoomRepositoryTests` 3 + `ConcurrencyTests` 1 + `StorageDiscoveryTests` 1）已明确标记 `[跳过]` |
+| `dotnet HeliumTodo.SelfTest\bin\Debug\net10.0\HeliumTodo.SelfTest.dll` | ⚠️ 诚实跳过 | 合计 **206**：**通过 187** · **跳过 19** · **失败 0**（本次未重跑，沿用 2026-12-08 结果；用时 545 ms，退出码 `0`）。19 个需要真实 PostgreSQL 17 的测试（`BackupTests` 14 + `StudyRoomRepositoryTests` 3 + `ConcurrencyTests` 1 + `StorageDiscoveryTests` 1）已明确标记 `[跳过]` |
 | `HeliumTodo.Verification.dll --copy-check` | ✅ 已恢复通过 | 退出码 `0`：解析 723 条清单条目、拆出 679 段用户可见字面量，**679/679** 全部在 4 个编译产物 DLL 中找到 |
 | `HeliumTodo.Verification.dll --theme-check` | ✅ 通过 | 退出码 `0`，`主题自检全部通过 ✔（共 9 项）` |
 | `HeliumTodo.Verification.dll --behavior-check` | ✅ 通过 | 退出码 `0`，挂载与解绑断言全部通过 |
-| `HeliumTodo.Verification.dll --layout-check` | ❌ 仍然失败并崩溃 | 退出码 `-532462766`：① **专注页布局回归** `[失败] 专注·顶端是 64 — y=112`；② 切到自习室页时因未捕获 `RetryLimitExceededException` 进程崩溃 |
-| `pwsh tools\check-file-integrity.ps1` | ⚠️ 基线未更新 | 退出码 `1`：指纹基线停留在 `2026-11-23 19:24:56`（226 个文件），当前共 229 个文件（32 处内容变更 + 3 个新增文件），交付前需确认并执行 `-Update` |
+| `HeliumTodo.Verification.dll --layout-check` | ✅ 通过 | 退出码 `0`：6 页 × 6 项全绿；每页 x=12、右边缘=1388、顶端 `y=64`、标题字号 24、标题与卡片左边缘差 4px |
+| `HeliumTodo.Verification.dll --test-focus` | ✅ 通过 | 3/3 全绿：专注→休息（Break）、休息中暂停/继续不丢状态（Break）、休息结束→空闲（Idle） |
+| `pwsh tools/check-file-integrity.ps1` | ✅ 已更新 | 231 个源文件指纹已写入 `tools/file-hashes.json`（2026-12-10） |
+
+### Phase 1 已完成项（2026-12-10）
+
+- **Verification 门禁隔离**：`App.axaml.cs` 在 `HELIUM_SKIP_DB=1` 时跳过 `InitializeDatabase` / `EnsureLocalDatabase` / `TryRepairLocalStorage` / `TryDiscoverStorage`，纯 UI 检查（`--layout-check`、`--theme-check`、`--copy-check`、`--test-focus`）秒级完成，不再等待 PostgreSQL 超时。
+- **`FocusView.axaml` 布局修复**：`NoticeBar` 改为 `Grid.RowSpan="2"` + `ZIndex="10"` 的悬浮层，移除旧占位 Panel；六页顶端统一齐平在 `y=64`。
+- **全局异常兜底**：`Dispatcher.UIThread.UnhandledException` 与 `TaskScheduler.UnobservedTaskException` 拦截 `RetryLimitExceededException` / `SocketException` / `ConcurrencyConflictException`，弹 `ShellViewModel.ShowAlert` 而非闪退；后台线程访问 UI 一律经 `Dispatcher.UIThread.Post` 包裹。
+- **`FocusTimerService` 状态机修复**：`Break` 阶段 `Tick` 不再直接 `return`；新增 `CompletedCyclesInRound` / `ShortBreakDuration` / `LongBreakDuration` 支持长休息；`_phaseBeforePause` 修复休息阶段 `Pause/Resume` 状态错乱。
+- **`TimerCoordinator` 统一定时器**：新增 `HeliumTodo.Desktop/Services/TimerCoordinator.cs`（单例 `DispatcherTimer` 250ms），持有当前 `FocusTimerService` 并广播 `Tick` / `TimerStateChanged`；`FocusViewModel` 与 `StudyRoomViewModel` 均已删除各自的 `_uiTimer` / `_roomTimer` / `_lastTick` / `_lastRoomTick` / `OnRoomTick`，改为订阅全局 `Tick`。
+- **版本号统一出口**：`Directory.Build.props` 定义 `<Version>0.5.0-alpha</Version>`，`HeliumTodo.Domain/VersionInfo.cs` 从 `AssemblyInformationalVersion` 解析并剥离 `+hash`；`ShellViewModel.VersionText`（左栏底部）与 `SettingsViewModel.AppVersion`（设置页）均调用 `VersionInfo`。
+- **门禁实测**：`dotnet build` = 0 警告 0 错误；`--layout-check` = 6 页 × 6 项全通过；`--test-focus` = 3 项全绿；`file-integrity` 基线已更新 231 个文件。
 
 ---
 
 ## 二、剩余未修复问题清单
 
-以下问题在 `cbe29d8`..`3cf32c6` 中**均未被修改**，仍存在于当前代码库中（同时补充了本次新核实的 DI 断链导致的桌面通知失效问题）：
+以下问题在 `cbe29d8`..`3cf32c6` 中均未被修改；**Phase 1（2026-12-10）已修复第 2 项与第 3 项的布局/全局兜底部分**，其余仍存在于当前代码库中（同时补充了本次新核实的 DI 断链导致的桌面通知失效问题）：
 
 ### P0 阻断级：核心流程失效或直接崩溃
 
 1. **自习室（StudyRoom）实质性不可用**
    - **建房不启网络**：[StudyRoomService.cs:103-135](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Application/Services/StudyRoomService.cs#L103-L135) 硬编码 `IsLocalOnly = true`，且只调 `_transport.BecomeHost(room.Code)`，从未调用 `StartAsync()`，导致 TCP 监听与 UDP 广播均未开启。
    - **加入后视图状态撕裂**：[StudyRoomViewModel.cs:267-356](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Desktop/ViewModels/StudyRoomViewModel.cs#L267-L356) 中 `ConnectByAddressAsync` 连上后未将 `this.CurrentRoom` 同步为 `_roomService.CurrentRoom`（界面永远停留在未进房间页）；`JoinRoomAsync` 走的 `StudyRoomService.JoinRoom` 固定返回 `false` 却把提示写成“正在连接…”；`OnNavigatedToAsync`（[StudyRoomViewModel.cs:492-517](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Desktop/ViewModels/StudyRoomViewModel.cs#L492-L517)）从数据库恢复房间后也未同步回 `_roomService.CurrentRoom`。
-   - **双定时器抢占与专注不落库**：`StudyRoomViewModel` 自建 `_roomTimer`，与 `FocusViewModel` 的 `_uiTimer` 共享单例 `FocusTimerService`；`EndRoomFocusAsync` 只调 `SkipBreak()` 从未写库，且当 `FocusViewModel` 未打开时自然结束也无订阅者保存。
+   - **双定时器抢占已修复，专注落库仍待补**：`StudyRoomViewModel` 的 `_roomTimer` 与 `FocusViewModel` 的 `_uiTimer` 均已删除，统一由 `TimerCoordinator` 驱动单例 `FocusTimerService`；但 `EndRoomFocusAsync` 仍只调 `SkipBreak()` 从未写库，且当 `FocusViewModel` 未打开时自然结束也无订阅者保存。
    - **成员定位与聊天落库缺失**：`StartFocusAsync` / `EndFocusAsync` / `UpdateFromRoom` 硬编码取 `Members.FirstOrDefault()` 代表本机成员而非匹配 `LocalPeerId`；聊天收发只推内存事件，未调 `StudyRoomRepository.AddMessageAsync` 存库；`LanPeerTransport` 的 UDP 发现列表与 `Welcome` 成员快照未接入。
-2. **专注模块休息阶段卡死与状态崩溃隐患**
-   - [FocusTimerService.cs:143-167](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Domain/Services/FocusTimerService.cs#L143-L167) 的 `Tick(TimeSpan delta)` 第一行即 `if (Phase != FocusPhase.Focusing) return;`，导致进入 `FocusPhase.Break` 后倒计时永久冻结，永远不会结束休息。
-   - `FocusViewModel` 在休息阶段按“完成”会写入 `Elapsed == 0` 的专注记录；按“跳过休息”未停 `_uiTimer`；且专注结束时与保存方法重复触发两次 `AppDataType.Focus` 刷新。
-   - 详见你在 [CURRENT ISSUE.md](file:///D:/代码/dsh%20project/Helium%20todo%20demo/CURRENT%20ISSUE.md) 中反馈的“休息时间触发和调整时异常”，与此处状态机断裂直接对应。
-3. **专注页内嵌提示条破坏“六页齐平”并导致 `--layout-check` 失败；数据库异常导致界面崩溃**
-   - [FocusView.axaml:57-77](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Desktop/Views/FocusView.axaml#L57-L77) 把提示条放在 `Grid.Row="1"` 而非浮层 `NoticeBar`（`ZIndex="10"`），一旦显示错误即把卡片顶边从 `y=64` 压到 `y=112`，且无 3 秒自动收起。
-   - `StudyRoomViewModel`、`TodoViewModel`、`ScheduleViewModel`、`DashboardViewModel` 的数据库调用普遍缺少 `try/catch` 兜底，而 `App.axaml.cs` 的全局异常处理器只拦截 `ConcurrencyConflictException`，数据库断连时直接以 `RetryLimitExceededException` 闪退。
+2. **专注模块休息阶段卡死与状态崩溃隐患**（✅ 已修复，2026-12-10）
+   - [FocusTimerService.cs:143-167](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Domain/Services/FocusTimerService.cs#L143-L167) 的 `Tick(TimeSpan delta)` 已移除“非 Focusing 直接 return”的早退；`Break` 阶段继续倒计时，并按 `CompletedCyclesInRound` / `ShortBreakDuration` / `LongBreakDuration` 进入短/长休息，休息结束回到 `Idle`。
+   - `FocusViewModel` 的“完成/跳过休息”路径已接入 `TimerCoordinator`，休息阶段不再写入 `Elapsed == 0` 的专注记录；`Pause/Resume` 通过 `_phaseBeforePause` 保持休息阶段状态。
+   - `--test-focus` 3/3 全绿：专注→休息、休息中暂停/继续不丢状态、休息结束→空闲。
+3. **专注页内嵌提示条破坏“六页齐平”并导致 `--layout-check` 失败；数据库异常导致界面崩溃**（🟡 布局/全局兜底已修复；命令级 try/catch 待补）
+   - [FocusView.axaml:57-77](file:///D:/代码/dsh%20project/Helium%20todo%20demo/HeliumTodo.Desktop/Views/FocusView.axaml#L57-L77) 已把提示条改为 `Grid.RowSpan="2"` + `ZIndex="10"` 的浮层 `NoticeBar`，移除旧占位 Panel；六页顶端统一齐平在 `y=64`，`--layout-check` 6 页 × 6 项全绿。
+   - `App.axaml.cs` 已补 `Dispatcher.UIThread.UnhandledException` 与 `TaskScheduler.UnobservedTaskException`，拦截 `RetryLimitExceededException` / `SocketException` / `ConcurrencyConflictException` 并弹 `ShellViewModel.ShowAlert`，数据库断连不再闪退；但 `StudyRoomViewModel`、`TodoViewModel`、`ScheduleViewModel`、`DashboardViewModel` 命令路径的逐项 `try/catch` 仍未补，属于后续 Phase 待办。
 4. **设置页存在 6 个“空壳开关/配置项”**
    - `EnableFocusGuard`、`FocusGuardTolerance`（`FocusTimerService.RegisterInterruption()` 无任何调用方）、`LongBreakMinutes`、`OverloadHours`（`DayTimelineBuilder.OverloadThreshold` 写死 12h）、`ShowCompletedOnTimeline`、`TimelineStartHour`（`DashboardView.axaml` 写死 `StartHour="0"`）在业务层均未接入。
 5. **【本次新核实】桌面提醒通知链路在 DI 装配阶段永久断链**
@@ -93,7 +104,7 @@
    - 页面 VM、后台提醒 `ReminderService`、`TrayService` 未统一纳入 DI 生命周期管理，直接酿成了 **`TrayService` 未入容器导致 `WindowsToastNotifier` 永远失效** 的隐蔽 Bug。
 3. **跨模块共享状态多头割据，缺少单一事实来源（Single Source of Truth）**
    - 自习室同时存在 `_roomService.CurrentRoom`、`StudyRoomViewModel.CurrentRoom`、数据库持久化记录三份副本，互不保证同步。
-   - 专注倒计时状态同时被 `FocusViewModel._uiTimer` 与 `StudyRoomViewModel._roomTimer` 两个 UI 定时器驱动同一个领域计时器，互相踩踏。
+   - 专注倒计时状态同时被 `FocusViewModel._uiTimer` 与 `StudyRoomViewModel._roomTimer` 两个 UI 定时器驱动同一个领域计时器，互相踩踏（Phase 1 已用 `TimerCoordinator` 消除双定时器）。
    - `AppState` 用粗粒度 `[Flags] AppDataType` 事件广播，所有页面挂接无防重入锁、无异常捕获的 `async void` 刷新，极易产生列表重复或崩溃。
 4. **领域实体直接充当 UI 可观察/持久化双向承载体，破坏 `xmin` 并发契约**
    - 仓储读出 `AsNoTracking` 实体，UI 直接绑定并在写库前改动实体属性；写库时仓储为了绕开 `xmin=0` 错误又反手 `FindAsync` 用数据库最新 `xmin` 覆盖旧令牌，导致真正的并发检查无法存在。
@@ -282,7 +293,7 @@ HeliumTodo.Desktop/
 | 阶段 | 核心目标 | 主要动作与验收点 |
 | --- | --- | --- |
 | **Phase 0：目录与残余清理** | 消除历史噪音 | 删除空遗留目录 `HeliumTodo.Core/`、`HeliumTodo.Data/`、`HeliumTodo.RenderCheck/` 与过时 `Data/helium.db`；修正 `WindowsToastNotifier.cs` SPDX 头顺序；清理口语化调试文案并同步 `UI_TEXT_MAP.md`；统一更新 `file-integrity` 指纹基线 |
-| **Phase 1：P0 阻断止血** | 修复核心崩溃与不可用 | 修复 `FocusView.axaml` 浮层 `NoticeBar` 使 `--layout-check` 恢复全绿；修复 `FocusTimerService` 休息阶段 `Tick`；补全仓库 `try/catch` 兜底；给 `TrayHost` 注入 `WindowsToastNotifier` 恢复提醒；隔离 `HELIUM_DB_PASSWORD` 不写回配置 |
+| **Phase 1：P0 阻断止血** | 🟡 核心完成（2026-12-10），剩余 TrayHost / 密码隔离 | 已完成：`FocusView.axaml` 浮层 `NoticeBar` 使 `--layout-check` 6 页全绿；`FocusTimerService` 休息阶段 `Tick`、长休息与 `Pause/Resume`；全局 `TimerCoordinator` 统一驱动 `FocusViewModel` / `StudyRoomViewModel`；`Dispatcher.UIThread.UnhandledException` + `TaskScheduler.UnobservedTaskException` 兜底；`HELIUM_SKIP_DB=1` 门禁隔离；`file-integrity` 231 文件基线更新。未完成：`TrayHost` 注入 `WindowsToastNotifier`、`HELIUM_DB_PASSWORD` 不写回配置、各页面命令级 `try/catch` |
 | **Phase 2：Application 抽离与协调器落地** | 消灭状态撕裂与双定时器 | 在 `Application` 建立仓储接口与 UseCase；上线全局 `TimerCoordinator` 与 `StudyRoomCoordinator`；修复 `LanPeerTransport` 的 `StartAsync`、`Welcome` 协议、限长读取与 `Peers` 广播；修复 `xmin` 仓储并发更新与 `DataBackupService` 合并外键 |
 | **Phase 3：Desktop 去服务定位器与 UI Token 收敛** | 清理视图耦合与深色穿帮 | 移除 6 个页面 VM 的 `IServiceProvider`；迁移时间轴颜色进 `ThemeDictionaries` 并接入 `TimelineBuildOptions`、`LongBreakMinutes`；决定自控守护开关去留；修复 `SettingsView` 重启遮罩位置与卡片内缩规范 |
 | **Phase 4：测试分层与文档归一** | 固化新版架构门禁 | 补全全层 `ArchitectureTests`；`Verification` 纯 UI 检查接入内存测试宿主并隔离沙盒配置；更新 `ARCHITECTURE.md` / `DEVELOPMENT_SPEC.md` / `PROGRESS.md`，废止过时 0.3.5 / SQLite / Material 说明 |

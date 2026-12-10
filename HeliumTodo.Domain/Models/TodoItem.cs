@@ -78,7 +78,7 @@ public class TodoItem
             if (ReminderMinutes is not { } minutes) return null;
 
             var anchor = DueAt ?? PlannedStart;
-            return anchor?.AddMinutes(-minutes);
+            return anchor?.AddMinutes(-Math.Max(0,minutes));
         }
     }
 

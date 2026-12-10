@@ -70,17 +70,6 @@ public class WindowTransitionPolicyTests
         Assert.False(WindowTransitionPolicy.IsWorstFrameAcceptable(p50Ms: 0, worstMs: 0));
     }
 
-    [Fact]
-    public void 只有长动画才值得暂停动图壁纸()
-    {
-        // 180 ms 的动画暂停再恢复动图壁纸是净亏：视频壁纸重启要重新定位、重解一帧。
-        Assert.False(WindowTransitionPolicy.ShouldPauseWallpaper(WindowTransitionPolicy.DurationMs));
-        Assert.False(WindowTransitionPolicy.ShouldPauseWallpaper(249));
-
-        // 拖边改大小这类可能拖很久的交互才值得暂停。
-        Assert.True(WindowTransitionPolicy.ShouldPauseWallpaper(WindowTransitionPolicy.WallpaperPauseThresholdMs));
-        Assert.True(WindowTransitionPolicy.ShouldPauseWallpaper(1200));
-    }
 
     [Fact]
     public void 每帧间隔要按目标时长平分()

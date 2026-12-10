@@ -329,58 +329,9 @@ public static class Program
             if (wallpaper.IsLoaded)
             {
                 Console.WriteLine($"   [通过] {wallpaper.PixelWidth}x{wallpaper.PixelHeight}"
-                                  + $" · {wallpaper.FrameCount}/{wallpaper.SourceFrameCount} 帧"
-                                  + $" · {(wallpaper.IsAnimated ? "动图" : "静态")}"
+                                  + $" · 静态图"
                                   + $" · 主色调 {wallpaper.Accent.ToHex()}"
                                   + $"{(wallpaper.Accent.IsFallback ? "（兜底）" : string.Empty)}");
-
-                if (wallpaper.FrameDelays.Count > 0)
-                {
-                    // 素材本身可能比 30 帧/秒快（比如 20 ms 一帧的 GIF），
-                    // 真正决定观感的是"排进定时器的间隔"，所以按夹过上限的值来判断。
-                    var minDelay = wallpaper.FrameDelays.Select(HeliumTodo.Domain.Media.PlaybackLimits.ClampFrameDelay).Min();
-                    var maxDelay = wallpaper.FrameDelays.Select(HeliumTodo.Domain.Media.PlaybackLimits.ClampFrameDelay).Max();
-                    Console.WriteLine($"   原始间隔 {wallpaper.FrameDelays.Min()}–{wallpaper.FrameDelays.Max()} ms"
-                                      + $" → 实际播放 {minDelay}–{maxDelay} ms"
-                                      + $"（最快约 {1000.0 / minDelay:0.0} 帧/秒，上限 30 帧/秒）");
-
-                    if (minDelay < HeliumTodo.Domain.Media.PlaybackLimits.MinFrameIntervalMs)
-                    {
-                        failures.Add(("壁纸帧率", new InvalidOperationException(
-                            $"实际帧间隔 {minDelay} ms 小于下限 {HeliumTodo.Domain.Media.PlaybackLimits.MinFrameIntervalMs} ms，会超过 30 帧/秒")));
-                    }
-                }
-
-                // 动图还要验证"帧能一帧帧走下去、走完能绕回来"。
-                //
-                // ⚠️ 这里【不】靠等时间来验证，因为无头模式下的 DispatcherTimer
-                //    压根不会触发（消息循环是假的），等多久都还是第一帧 ——
-                //    那样只会得到一个假失败。所以改成手动推帧，验证帧序列本身。
-                if (wallpaper.IsAnimated)
-                {
-                    var first = wallpaper.CurrentFrame;
-                    var distinct = new List<object>();
-
-                    for (var i = 0; i < wallpaper.FrameCount; i++)
-                    {
-                        wallpaper.AdvanceFrame();
-                        var frame = wallpaper.CurrentFrame;
-                        if (frame is not null && !distinct.Contains(frame)) distinct.Add(frame);
-                    }
-
-                    var cycled = ReferenceEquals(wallpaper.CurrentFrame, first);
-
-                    if (distinct.Count < 2 || !cycled)
-                    {
-                        failures.Add(("壁纸动画", new InvalidOperationException(
-                            $"帧序列不对：{wallpaper.FrameCount} 帧里只见到 {distinct.Count} 张不同的图，循环回第一帧={cycled}")));
-                        Console.WriteLine($"   [失败] 帧序列不对（不同帧 {distinct.Count} 张，循环={cycled}）");
-                    }
-                    else
-                    {
-                        Console.WriteLine($"   [通过] 帧序列正常（{wallpaper.FrameCount} 帧 / {distinct.Count} 张不同画面，能循环）");
-                    }
-                }
             }
             else
             {
@@ -1257,9 +1208,6 @@ public static class Program
         Console.WriteLine("── ① 政策数值 ──");
         Check("过渡时长 180 ms", WindowTransitionPolicy.DurationMs == 180, $"{WindowTransitionPolicy.DurationMs} ms");
         Check("最少 10 帧", WindowTransitionPolicy.MinFrames == 10, $"{WindowTransitionPolicy.MinFrames} 帧");
-        Check("180 ms 的动画不暂停动图壁纸",
-            !WindowTransitionPolicy.ShouldPauseWallpaper(WindowTransitionPolicy.DurationMs),
-            $"阈值 {WindowTransitionPolicy.WallpaperPauseThresholdMs} ms");
         Check("每帧间隔约 16-18 ms（约 60 Hz）",
             WindowTransitionPolicy.FrameIntervalMs(WindowTransitionPolicy.DurationMs) is > 15 and < 19.5,
             $"{WindowTransitionPolicy.FrameIntervalMs(WindowTransitionPolicy.DurationMs):0.0} ms");

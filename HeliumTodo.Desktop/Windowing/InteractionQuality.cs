@@ -7,8 +7,6 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
-using HeliumTodo.Desktop.Services;
-using HeliumTodo.Domain.Windowing;
 
 namespace HeliumTodo.Desktop.Windowing;
 
@@ -39,9 +37,6 @@ internal sealed class InteractionQuality
     /// <summary>嵌套层数：>0 表示"正在动"。</summary>
     private int _depth;
 
-    /// <summary>壁纸动图是被我们停掉的（停下才需要负责恢复，静态图本来就不播）。</summary>
-    private bool _pausedWallpaper;
-
     public InteractionQuality(Window window)
     {
         _window = window;
@@ -54,12 +49,7 @@ internal sealed class InteractionQuality
     /// 进入降质状态，返回的作用域销毁时退出。
     /// 用法：<c>using var _ = quality.Begin();</c>
     /// </summary>
-    /// <param name="expectedDurationMs">
-    /// 预计要动多久。只有超过 WindowTransitionPolicy.WallpaperPauseThresholdMs（250ms）
-    /// 才值得停掉动图壁纸 —— 视频壁纸重启要重新 seek + 解码首帧，
-    /// 为一个 180ms 的过渡付这个代价是负收益。拖拽改大小不断言时长，按"很久"算。
-    /// </param>
-    public IDisposable Begin(int expectedDurationMs = int.MaxValue, bool pauseWallpaper = true)
+    public IDisposable Begin()
     {
         if (_disabled)
         {
@@ -68,7 +58,7 @@ internal sealed class InteractionQuality
 
         if (_depth++ == 0)
         {
-            Enter(expectedDurationMs, pauseWallpaper);
+            Enter();
         }
 
         return new Scope(this);
@@ -82,7 +72,7 @@ internal sealed class InteractionQuality
     private static readonly bool _disabled =
         Environment.GetEnvironmentVariable("HELIUM_NO_INTERACTION_QUALITY") == "1";
 
-    private void Enter(int expectedDurationMs, bool pauseWallpaper)
+    private void Enter()
     {
         if (ResolveWallpaper() is { } image)
         {
@@ -90,15 +80,6 @@ internal sealed class InteractionQuality
         }
 
         App.SetCardShadowSuppressed(true);
-
-        // 只有"动得够久"才值得停掉动图壁纸：视频壁纸重启要重新 seek + 解码首帧，
-        // 为一个 180ms 的过渡付这个代价是负收益。规则在 Core 里，能单测。
-        // 图标轨展开这种 260ms 的动画传 pauseWallpaper: false —— 它停得下、动完再播时
-        // 视频要重新 seek，肉眼看到的是"卡一下"，比不停还糟。
-        if (pauseWallpaper && WindowTransitionPolicy.ShouldPauseWallpaper(expectedDurationMs))
-        {
-            PauseWallpaperAnimation();
-        }
     }
 
     private void Exit()
@@ -109,7 +90,6 @@ internal sealed class InteractionQuality
         }
 
         App.SetCardShadowSuppressed(false);
-        ResumeWallpaperAnimation();
     }
 
     private Image? ResolveWallpaper()
@@ -125,41 +105,6 @@ internal sealed class InteractionQuality
             .FirstOrDefault(i => i.Name == "WallpaperImage");
 
         return _wallpaper;
-    }
-
-    /// <summary>
-    /// 动图壁纸每 33 毫秒换一帧、让整窗重画一次；窗口正在改尺寸时再叠上它，
-    /// 等于一帧干两帧的活。停一下，动完再播（静态图不动，什么也不用做）。
-    /// </summary>
-    private void PauseWallpaperAnimation()
-    {
-        if (App.Services?.GetService(typeof(WallpaperService)) is not WallpaperService wallpaper)
-        {
-            return;
-        }
-
-        if (!wallpaper.IsPlaying)
-        {
-            return;
-        }
-
-        wallpaper.Stop();
-        _pausedWallpaper = true;
-    }
-
-    private void ResumeWallpaperAnimation()
-    {
-        if (!_pausedWallpaper)
-        {
-            return;
-        }
-
-        _pausedWallpaper = false;
-
-        if (App.Services?.GetService(typeof(WallpaperService)) is WallpaperService wallpaper)
-        {
-            wallpaper.Start();
-        }
     }
 
     private sealed class EmptyScope : IDisposable

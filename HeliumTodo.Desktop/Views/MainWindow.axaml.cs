@@ -112,7 +112,7 @@ public partial class MainWindow : Window
 
     private void OnShellPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(ShellViewModel.WallpaperImage) or nameof(ShellViewModel.IsWallpaperAnimated))
+        if (e.PropertyName is nameof(ShellViewModel.WallpaperImage))
         {
             RefreshScaledWallpaper();
         }
@@ -148,7 +148,6 @@ public partial class MainWindow : Window
     ///
     /// 不这么做的话，<c>Stretch="UniformToFill"</c> 每帧重绘都要重新采样整张图：
     /// 2560×1440 窗口实测这一步要 18–27 ms/帧，页面切换、对话框、窗口动画全都在替它交钱。
-    /// 动图/视频不参与（每帧都是新图，预缩放等于每帧多做一次全窗口绘制）。
     /// </summary>
     private void RefreshScaledWallpaper()
     {
@@ -158,16 +157,6 @@ public partial class MainWindow : Window
         if (source is null)
         {
             WallpaperImage.Source = null;
-            _scaledWallpaper = null;
-            _scaledWallpaperSource = null;
-            return;
-        }
-
-        // 会动的壁纸：原图直接贴，交给 Image 自己撑满（避免每帧重做一次全窗口缩放）。
-        if (viewModel!.IsWallpaperAnimated)
-        {
-            WallpaperImage.Stretch = Avalonia.Media.Stretch.UniformToFill;
-            WallpaperImage.Source = source;
             _scaledWallpaper = null;
             _scaledWallpaperSource = null;
             return;
@@ -227,7 +216,7 @@ public partial class MainWindow : Window
     /// 为什么这件事要报到窗口这里：轨道宽度一变，右边整页要重排、整窗要重画，
     /// 这是"内部控件动画"里最贵的一种（不是改窗口尺寸，但每帧一样出整张图）。
     /// 所以这段时间也走 <see cref="InteractionQuality"/>：壁纸降成低成本插值、卡片阴影先关掉。
-    /// 壁纸本身不停（图标轨只动 260ms，停一次视频再启要重新 seek，反而更卡）。
+    /// 壁纸只在这段时间降低插值质量，不做播放控制。
     ///
     /// 收回靠 <see cref="DispatcherTimer"/> 而不是 rAF：动画结束后就没有帧了，
     /// rAF 那条路会永远等不到下一次回调，降质状态收不回来。
@@ -235,9 +224,7 @@ public partial class MainWindow : Window
     public void BeginRailAnimation()
     {
         _railQuality?.Dispose();
-        _railQuality = _quality.Begin(
-            HeliumTodo.Domain.Theming.RailMetrics.AnimationDurationMs,
-            pauseWallpaper: false);
+        _railQuality = _quality.Begin();
 
         _railQualityTimer?.Stop();
         _railQualityTimer = new DispatcherTimer

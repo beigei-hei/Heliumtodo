@@ -58,7 +58,7 @@ public class ScheduleItem
 
     /// <summary>该提醒的时刻（不提醒就是 null）。后台提醒服务用它算"到点没有"。</summary>
     public DateTime? ReminderAt =>
-        ReminderMinutes is { } minutes ? Start.AddMinutes(-minutes) : null;
+        ReminderMinutes is { } minutes ? Start.AddMinutes(-Math.Max(0,minutes)) : null;
 
     /// <summary>结束时间（只读，由开始时间 + 时长算出）。</summary>
     public DateTime End => Start + Duration;

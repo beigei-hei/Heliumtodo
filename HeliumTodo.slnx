@@ -27,7 +27,6 @@
     <Project Path="HeliumTodo.SelfTest/HeliumTodo.SelfTest.csproj" />
   </Folder>
 
-  <!-- 界面渲染自检：不开窗口也能把页面渲染成图片 -->
   <Folder Name="/工具/">
     <Project Path="HeliumTodo.Verification/HeliumTodo.Verification.csproj" />
   </Folder>
