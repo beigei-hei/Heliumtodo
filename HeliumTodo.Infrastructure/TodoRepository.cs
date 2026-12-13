@@ -3,6 +3,7 @@
 
 using HeliumTodo.Domain.Models;
 using HeliumTodo.Infrastructure.Persistence;
+using HeliumTodo.Application.Abstractions.Repositories;
 using Microsoft.EntityFrameworkCore;
 
 namespace HeliumTodo.Infrastructure;
@@ -10,7 +11,8 @@ namespace HeliumTodo.Infrastructure;
 /// <summary>
 /// 待办的数据操作。
 /// </summary>
-public sealed class TodoRepository
+
+public sealed class TodoRepository : ITodoRepository
 {
     private readonly IDbContextFactory<HeliumDbContext> _factory;
 

@@ -404,7 +404,6 @@ public sealed partial class StudyRoomViewModel : ViewModelBase
         _focusTimer.Start(TimeSpan.FromMinutes(minutes), title);
 
         _timerCoordinator.Start(_focusTimer);
-        _timerCoordinator.Stop();
 
         IsRoomFocusRunning = true;
         UpdateFromRoom();

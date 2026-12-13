@@ -4,6 +4,7 @@
 using HeliumTodo.Domain.Models;
 using HeliumTodo.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using HeliumTodo.Application.Abstractions.Repositories;
 
 namespace HeliumTodo.Infrastructure;
 
