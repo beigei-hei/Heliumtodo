@@ -6,7 +6,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using HeliumTodo.Desktop.Services;
 using HeliumTodo.Domain.Models;
-using HeliumTodo.Infrastructure;
+using HeliumTodo.Application.Feature.Todos;
+using HeliumTodo.Application.Contracts;
 
 namespace HeliumTodo.Desktop.ViewModels;
 
@@ -20,13 +21,24 @@ namespace HeliumTodo.Desktop.ViewModels;
 /// </summary>
 public sealed partial class TodoViewModel : ViewModelBase
 {
-    private readonly TodoRepository _todoRepo;
+    private readonly ListTodoUseCase _listTodos;
+    private readonly SaveTodoUseCase _saveTodo;
+    private readonly ToggleTodoUseCase _toggleTodo;
+    private readonly DeleteTodoUseCase _deleteTodo;
     private readonly AppState _state;
 
-    public TodoViewModel(IServiceProvider services)
+    public TodoViewModel(
+        ListTodoUseCase listTodos,
+        SaveTodoUseCase saveTodo,
+        ToggleTodoUseCase toggleTodo,
+        DeleteTodoUseCase deleteTodo,
+        AppState state)
     {
-        _todoRepo = (TodoRepository)services.GetService(typeof(TodoRepository))!;
-        _state = (AppState)services.GetService(typeof(AppState))!;
+        _listTodos = listTodos;
+        _saveTodo = saveTodo;
+        _toggleTodo = toggleTodo;
+        _deleteTodo = deleteTodo;
+        _state = state;
 
         // 新建时默认的截止时间 = 今天晚上 22:00
         _newDueDate = DateTime.Today;
@@ -152,6 +164,8 @@ public sealed partial class TodoViewModel : ViewModelBase
             var time = NewDueTime ?? new TimeSpan(22, 0, 0);
             dueAt = date.Add(time);
         }
+        Result<TodoItem> result;
+        int? editingId =EditingTodo?.Id;
 
         if (EditingTodo is not null)
         {
@@ -163,8 +177,7 @@ public sealed partial class TodoViewModel : ViewModelBase
             EditingTodo.DueAt = dueAt;
             EditingTodo.ReminderMinutes = Reminder.LeadMinutes;
 
-            await _todoRepo.UpdateAsync(EditingTodo);
-            EditingTodo = null;
+            result = await _saveTodo.ExecuteAsync(editingId,EditingTodo);
         }
         else
         {
@@ -180,7 +193,17 @@ public sealed partial class TodoViewModel : ViewModelBase
                 CreatedAt = DateTime.Now,
             };
 
-            var saved = await _todoRepo.AddAsync(todo);
+            result = await _saveTodo.ExecuteAsync(null,todo);
+        }
+
+        if(!result.IsSuccess)
+        {
+            EmptyHint =result.Error ?? "保存失败";
+            return;
+        }
+        if(EditingTodo is not null)
+        {
+            EditingTodo = null;
         }
 
         // 清空输入，方便连续添加
@@ -247,8 +270,12 @@ public sealed partial class TodoViewModel : ViewModelBase
     {
         if (todo is null) return;
 
-        var updated = await _todoRepo.ToggleCompletedAsync(todo.Id);
-        if (updated is null) return;
+        var result = await _toggleTodo.ExecuteAsync(todo.Id);
+        if (!result.IsSuccess)
+        {
+            EmptyHint = result.Error ?? "操作失败。";
+            return;
+        }
 
         _state.NotifyChanged(AppDataType.Todos);
     }
@@ -259,7 +286,13 @@ public sealed partial class TodoViewModel : ViewModelBase
     {
         if (todo is null) return;
 
-        await _todoRepo.DeleteAsync(todo.Id);
+        var result = await _deleteTodo.ExecuteAsync(todo.Id);
+        if (!result.IsSuccess)
+        {
+            EmptyHint = result.Error ?? "删除失败。";
+            return;
+        }
+
         _state.NotifyChanged(AppDataType.Todos);
     }
 
@@ -281,7 +314,7 @@ public sealed partial class TodoViewModel : ViewModelBase
             _ => Priority.Low,
         };
 
-        await _todoRepo.UpdateAsync(todo);
+        await _saveTodo.ExecuteAsync(todo.Id, todo);
         _state.NotifyChanged(AppDataType.Todos);
     }
 
@@ -308,7 +341,7 @@ public sealed partial class TodoViewModel : ViewModelBase
             todo.PlannedStart = suggested;
         }
 
-        await _todoRepo.UpdateAsync(todo);
+        await _saveTodo.ExecuteAsync(todo.Id, todo);
         _state.NotifyChanged(AppDataType.Todos);
     }
 
@@ -319,7 +352,7 @@ public sealed partial class TodoViewModel : ViewModelBase
         if (todo is null) return;
 
         todo.PlannedStart = null;
-        await _todoRepo.UpdateAsync(todo);
+        await _saveTodo.ExecuteAsync(todo.Id, todo);
         _state.NotifyChanged(AppDataType.Todos);
     }
 
@@ -335,17 +368,14 @@ public sealed partial class TodoViewModel : ViewModelBase
         IsBusy = true;
         try
         {
-            var all = await _todoRepo.GetAllAsync();
+            var snapshot = await _listTodos.ExecuteAsync();
 
-            TotalCount = all.Count;
-            ActiveCount = all.Count(t => !t.IsCompleted);
-            CompletedCount = all.Count(t => t.IsCompleted);
+            TotalCount = snapshot.Total;
+            ActiveCount = snapshot.Active;
+            CompletedCount = snapshot.Completed;
+            CompletedTodayCount = snapshot.CompleteToday;
 
-            var today = DateTime.Today;
-            CompletedTodayCount = all.Count(t =>
-                t.IsCompleted && t.CompletedAt >= today && t.CompletedAt < today.AddDays(1));
-
-            _allTodos = all;
+            _allTodos = snapshot.All;
             ApplyFilter();
         }
         catch (Exception ex)
@@ -359,8 +389,7 @@ public sealed partial class TodoViewModel : ViewModelBase
     }
 
     /// <summary>最近一次读到的全部待办（筛选时从这里挑）。</summary>
-    private List<TodoItem> _allTodos = new();
-
+    private IReadOnlyList<TodoItem> _allTodos = Array.Empty<TodoItem>();
     /// <summary>按当前筛选条件和搜索词过滤。</summary>
     private void ApplyFilter()
     {

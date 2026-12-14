@@ -8,16 +8,16 @@ namespace HeliumTodo.Application.Feature.Todos;
 
 public sealed class ListTodoUseCase
 {
-    private readonly ITodoRepository _todo;
+    private readonly ITodoRepository _todos;
     
-    public ListTodoUseCase(ITodoRepository todo)
+    public ListTodoUseCase(ITodoRepository todos)
     {
-        _todo=todo;
+        _todos=todos;
     }
 
     public async Task<TodoListSnapshot> ExecuteAsync(CancellationToken ct = default)
     {
-        var all = await _todo.GetAllAsync(includecompleted:true,ct);
+        var all = await _todos.GetAllAsync(includecompleted:true,ct);
         return TodoListSnapshot.Create(all,DateTime.Today);
     }
 }

@@ -117,6 +117,11 @@ public sealed class TodoRepository : ITodoRepository
         await using var db = await _factory.CreateDbContextAsync(ct);
         var found = await db.Todos.FirstOrDefaultAsync(t => t.Id == id, ct);
         if (found is null) return;
+        /// <summary>删除待办。</summary>
+        /// <remarks>
+        /// 幂等：Id 不存在时也返回成功——用户连续点两次删除不该看到错误提示。
+        /// 关联的专注记录不会级联删除，只会把 TodoId 置空（见 FocusSessionConfiguration）。
+        /// </remarks>
 
         db.Todos.Remove(found);
         await db.SaveGuardedAsync(ct);

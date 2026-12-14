@@ -3481,9 +3481,8 @@ public static class Program
             }
         }
 
-        // 页面 ViewModel 没注册进容器（外壳里是懒加载 new 出来的），这里同样直接 new。
         var dashboard = new DashboardViewModel(services);
-        var todos = new TodoViewModel(services);
+        var todos = services.GetRequiredService<TodoViewModel>();
 
         PumpDispatcherUntil(dashboard.RefreshAsync(), TimeSpan.FromSeconds(30));
         PumpDispatcherUntil(todos.RefreshAsync(), TimeSpan.FromSeconds(30));

@@ -21,6 +21,8 @@ using HeliumTodo.Infrastructure.Networking;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using HeliumTodo.Application.Abstractions;
+using HeliumTodo.Application.Abstractions.Repositories;
+using HeliumTodo.Application.Feature.Todos;
 using HeliumTodo.Application.Exceptions;
 
 namespace HeliumTodo.Desktop;
@@ -657,6 +659,13 @@ public partial class App : Avalonia.Application
         // ── 仓储 ──
         services.AddSingleton<ScheduleRepository>();
         services.AddSingleton<TodoRepository>();
+        services.AddSingleton<ITodoRepository>(sp => sp.GetRequiredService<TodoRepository>());
+
+        services.AddSingleton<ListTodoUseCase>();
+        services.AddSingleton<SaveTodoUseCase>();
+        services.AddSingleton<ToggleTodoUseCase>();
+        services.AddSingleton<DeleteTodoUseCase>();
+        services.AddSingleton<TodoViewModel>();
         services.AddSingleton<FocusRepository>();
         services.AddSingleton<StudyRoomRepository>();
 

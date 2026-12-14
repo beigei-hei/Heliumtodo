@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 using System.Collections.ObjectModel;
+using Microsoft.Extensions.DependencyInjection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using HeliumTodo.Desktop.Services;
@@ -175,7 +176,7 @@ public sealed partial class ShellViewModel : ViewModelBase
         MenuItems.Add(new NavigationItemViewModel(
             "\uE73A",      // 清单
             "待办事项",
-            () => new TodoViewModel(_services)));
+            () => _services.GetRequiredService<TodoViewModel>()));
 
         MenuItems.Add(new NavigationItemViewModel(
             "\uE916",      // 计时器
