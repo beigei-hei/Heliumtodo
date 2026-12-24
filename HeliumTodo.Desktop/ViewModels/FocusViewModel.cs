@@ -5,10 +5,11 @@ using System.Collections.ObjectModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using HeliumTodo.Application.Dto;
+using HeliumTodo.Application.Feature.Focus;
 using HeliumTodo.Desktop.Services;
 using HeliumTodo.Domain.Models;
 using HeliumTodo.Domain.Services;
-using HeliumTodo.Infrastructure;
 namespace HeliumTodo.Desktop.ViewModels;
 
 /// <summary>
@@ -23,8 +24,10 @@ namespace HeliumTodo.Desktop.ViewModels;
 /// </summary>
 public sealed partial class FocusViewModel : ViewModelBase
 {
-    private readonly FocusRepository _focusRepo;
-    private readonly TodoRepository _todoRepo;
+    private readonly GetFocusOverviewUseCase _getfocusoverview;
+    private readonly RecordFocusSessionUseCase _recordfocussession;
+    private readonly SaveReservationUseCase _savereservation;
+    private readonly CancelReservationUseCase _cancelreservation;
     private readonly FocusTimerService _timer;
     private readonly AppState _state;
 
@@ -33,30 +36,36 @@ public sealed partial class FocusViewModel : ViewModelBase
     /// <summary>本次专注是从哪条预订记录开始的（用来更新那条记录）。</summary>
     private FocusSession? _runningFromReservation;
 
-    public FocusViewModel(IServiceProvider services)
+    public FocusViewModel(GetFocusOverviewUseCase getFocusOverview,
+                        RecordFocusSessionUseCase recordFocusSession,
+                        SaveReservationUseCase saveReservation,
+                        CancelReservationUseCase cancelReservation,
+                        FocusTimerService timer,
+                        AppState state,TimerCoordinator timerCoordinator)
     {
-        _focusRepo = (FocusRepository)services.GetService(typeof(FocusRepository))!;
-        _todoRepo = (TodoRepository)services.GetService(typeof(TodoRepository))!;
-        _timer = (FocusTimerService)services.GetService(typeof(FocusTimerService))!;
-        _state = (AppState)services.GetService(typeof(AppState))!;
+        _getfocusoverview=getFocusOverview;
+        _recordfocussession=recordFocusSession;
+        _savereservation=saveReservation;
+        _cancelreservation=cancelReservation;
+        _timer=timer;
+        _state=state;
+        _timerCoordinator=timerCoordinator;
 
-        _focusMinutes = _state.Config.DefaultFocusMinutes;
-        _reserveDate = DateTimeOffset.Now.Date;
-        _reserveTime = NextHalfHour();
+        _focusMinutes=state.Config.DefaultFocusMinutes;
+        _reserveDate=DateTimeOffset.Now.Date;
+        _reserveTime=NextHalfHour();
 
-        _timer.StateChanged += (_, _) => UpdateFromTimer();
-        _timer.FocusCompleted += OnFocusCompleted;
-
-        _timerCoordinator = (TimerCoordinator)services.GetService(typeof(TimerCoordinator))!;
-        
-        _timerCoordinator.Tick += (_, _) => UpdateFromTimer();
-        _state.DataChanged += async (_, type) =>
+        _timer.StateChanged+=(_,_) =>UpdateFromTimer();
+        _timer.FocusCompleted+=OnFocusCompleted;
+        _timerCoordinator.Tick+=(_,_) =>UpdateFromTimer();
+        _state.DataChanged +=async(_,Type) =>
         {
-            if (type.Includes(AppDataType.Focus | AppDataType.Todos))
+            if(Type.Includes(AppDataType.Todos | AppDataType.Focus))
             {
                 await RefreshAsync();
             }
         };
+
     }
 
     // ─────────────────────────────────────────────────────────
@@ -251,7 +260,11 @@ public sealed partial class FocusViewModel : ViewModelBase
     {
         if (reservation is null) return;
 
-        await _focusRepo.DeleteAsync(reservation.Id);
+        var result=await _cancelreservation.ExecuteAsync(reservation.Id);
+        if (!result.IsSuccess)
+        {
+            ShowNotice(result.Error ??"取消失败。");
+        }
         ShowNotice("已取消该预订。");
         _state.NotifyChanged(AppDataType.Focus);
     }
@@ -275,13 +288,12 @@ public sealed partial class FocusViewModel : ViewModelBase
             Status = FocusSessionStatus.Reserved,
         };
 
-        if (!session.Validate(out var error))
+        var result=await _savereservation.ExecuteAsync(session);
+        if (!result.IsSuccess)
         {
-            ShowNotice(error ?? "预订信息不合法。");
+            ShowNotice(result.Error ??"数据不合法");
             return;
         }
-
-        await _focusRepo.AddAsync(session);
 
         ReserveTitle = string.Empty;
         IsReservePanelOpen = false;
@@ -392,38 +404,20 @@ public sealed partial class FocusViewModel : ViewModelBase
     {
         try
         {
-            var now = DateTime.Now;
-
-            if (_runningFromReservation is not null)
+            var result=await _recordfocussession.ExecuteAsync(new RecordFocusSessionRequest
             {
-                // 这次专注是从一条预订开始的：更新原来那条记录，而不是新建
-                var reservation = _runningFromReservation;
-                reservation.StartedAt = now - actual;
-                reservation.EndedAt = now;
-                reservation.Status = FocusSessionStatus.Completed;
-                reservation.InterruptionCount = interruptions;
+                Title=title,
+                PlannedDuration=planned,
+                ActualDuration=actual,
+                InterruptionCount=interruptions,
+                TodoId=todoId,
+                Reservation=_runningFromReservation,
+            });
 
-                await _focusRepo.UpdateAsync(reservation);
-            }
-            else
+            if (!result.IsSuccess)
             {
-                await _focusRepo.AddAsync(new FocusSession
-                {
-                    Title = title,
-                    TodoId = todoId,
-                    PlannedStart = now - actual,
-                    PlannedDuration = planned,
-                    StartedAt = now - actual,
-                    EndedAt = now,
-                    Status = FocusSessionStatus.Completed,
-                    InterruptionCount = interruptions,
-                });
-            }
-
-            // 关键联动：把这次专注的时长累加到对应的待办上
-            if (todoId.HasValue)
-            {
-                await _todoRepo.AddFocusedTimeAsync(todoId.Value, actual);
+                ShowNotice($"保存专注记录失败:{result.Error}");
+                return;
             }
 
             _state.NotifyChanged(AppDataType.Focus);
@@ -455,44 +449,37 @@ public sealed partial class FocusViewModel : ViewModelBase
         IsBusy = true;
         try
         {
-            var stats = await _focusRepo.GetStatsAsync();
-            TodayTotalText = DashboardViewModel.FormatDuration(stats.Today);
-            TodaySessionCount = stats.TodayCount;
-            AllTimeTotalText = DashboardViewModel.FormatDuration(stats.AllTime);
-            AverageSessionText = stats.TodayCount > 0
+            var overview=await _getfocusoverview.ExecuteAsync();
+
+            TodayTotalText = DashboardViewModel.FormatDuration(overview.TodayTotal);
+            TodaySessionCount = overview.TodayCount;
+            AllTimeTotalText = DashboardViewModel.FormatDuration(overview.AllTime);
+            AverageSessionText = overview.TodayCount > 0
                 ? DashboardViewModel.FormatDuration(
-                    TimeSpan.FromMinutes(stats.Today.TotalMinutes / stats.TodayCount))
+                    TimeSpan.FromMinutes(overview.TodayTotal.TotalMinutes / overview.TodayCount))
                 : "0 分钟";
 
             // 今天的专注记录
-            var today = DateOnly.FromDateTime(DateTime.Now);
-            var todaySessions = await _focusRepo.GetForDateAsync(today);
-
             TodaySessions.Clear();
-            foreach (var session in todaySessions
-                         .Where(s => s.Status == FocusSessionStatus.Completed)
-                         .OrderByDescending(s => s.EndedAt ?? s.PlannedStart))
+            foreach (var session in overview.TodaySessions)
             {
                 TodaySessions.Add(session);
             }
 
             // 被打扰总数
-            InterruptionTotal = todaySessions.Sum(s => s.InterruptionCount);
+            InterruptionTotal=overview.InterruptionTotal;
 
             // 待开始的预订
-            var reserved = await _focusRepo.GetReservedAsync();
             Reservations.Clear();
-            foreach (var reservation in reserved)
+            foreach (var reservation in overview.Reservations)
             {
                 Reservations.Add(reservation);
             }
 
             // 可关联的待办
-            var todos = await _todoRepo.GetActiveAsync();
             var previousTargetId = TargetTodo?.Id;
-
             AvailableTodos.Clear();
-            foreach (var todo in todos.Take(30))
+            foreach (var todo in overview.AvailableTodos)
             {
                 AvailableTodos.Add(todo);
             }

@@ -314,6 +314,7 @@ public static class Program
             var migrated = new (string Name, Type Type)[]
             {
                 ("TodoViewModel", typeof(TodoViewModel)),
+                ("FocusViewModel", typeof(FocusViewModel)),
             };
 
             var failed = 0;

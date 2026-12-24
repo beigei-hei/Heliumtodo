@@ -18,7 +18,7 @@ public sealed class RecordFocusSessionUseCase
         _session=session;
         _todo=todo;
     }
-    public async Task<Result<FocusSession>> ExecuteAsync(RecordFocusSessionRequest req,CancellationToken ct)
+    public async Task<Result<FocusSession>> ExecuteAsync(RecordFocusSessionRequest req,CancellationToken ct=default)
     {
         var now=DateTime.Now;
         var startedAt=now-req.ActualDuration;

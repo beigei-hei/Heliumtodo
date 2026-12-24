@@ -181,7 +181,7 @@ public sealed partial class ShellViewModel : ViewModelBase
         MenuItems.Add(new NavigationItemViewModel(
             "\uE916",      // 计时器
             "专注",
-            () => new FocusViewModel(_services)));
+            () => _services.GetRequiredService<FocusViewModel>()));
 
         MenuItems.Add(new NavigationItemViewModel(
             "\uE716",      // 多人
