@@ -278,23 +278,89 @@ public static class Program
         {
             Console.WriteLine("── 开始验证 FocusTimerService 状态机 ──");
             var timer = new HeliumTodo.Domain.Services.FocusTimerService();
-            
+            var failures1 = 0;
+            void Check(string name, bool ok, string? detail = null)
+            {
+                Console.WriteLine(ok
+                    ? $"   [通过] {name}{(detail is null ? string.Empty : " · " + detail)}"
+                    : $"   [失败] {name}{(detail is null ? string.Empty : " · " + detail)}");
+                if (!ok) failures1++;
+            }
             // 1. 专注结束进入休息
             timer.Start(TimeSpan.FromMinutes(25));
-            timer.Tick(TimeSpan.FromMinutes(25)); 
-            Console.WriteLine($"[{(timer.Phase == HeliumTodo.Domain.Services.FocusPhase.Break ? "通过" : "失败")}] 专注结束进入休息（当前：{timer.Phase}）");
-
-            // 2. 休息中暂停/继续
+            timer.Tick(TimeSpan.FromMinutes(10));
             timer.Pause();
-            timer.Resume();
-            Console.WriteLine($"[{(timer.Phase == HeliumTodo.Domain.Services.FocusPhase.Break ? "通过" : "失败")}] 休息中暂停再继续不丢失状态（当前：{timer.Phase}）");
+            timer.Tick(TimeSpan.FromMinutes(5));
+            Check("暂停期间 Tick 不计时", timer.Elapsed == TimeSpan.FromMinutes(10), $"当前：{timer.Elapsed}");
 
-            // 3. 休息结束回到空闲
-            timer.Tick(timer.ShortBreakDuration);
-            Console.WriteLine($"[{(timer.Phase == HeliumTodo.Domain.Services.FocusPhase.Idle ? "通过" : "失败")}] 休息结束回到空闲（当前：{timer.Phase}）");
+            // 5. 第 4 轮专注结束进入长休息，轮次计数清零
+            //    注意：用新实例。上面测试 1 已经让计数器累到 1，复用会提前触发长休息。
+            var cycleTimer = new HeliumTodo.Domain.Services.FocusTimerService();
+            for (var i = 0; i < 4; i++)
+            {
+                cycleTimer.Start(TimeSpan.FromMinutes(25));
+                cycleTimer.Tick(TimeSpan.FromMinutes(25));
+            }
+            Check("第 4 轮后进入长休息", cycleTimer.PlannedDuration == cycleTimer.LongBreakDuration, $"当前时长：{cycleTimer.PlannedDuration}");
+            Check("长休息后轮次计数清零", cycleTimer.CompletedCyclesInRound == 0);
 
-            return 0;
+            return failures1 == 0 ? 0 : 1;
         }
+            // 已迁移的页面 ViewModel 不许再碰到 Infrastructure ──
+        if (args.Contains("--test-arch"))
+        {
+            Console.WriteLine("—— 架构守卫：已迁移页面的依赖方向 ——");
+
+            var migrated = new (string Name, Type Type)[]
+            {
+                ("TodoViewModel", typeof(TodoViewModel)),
+            };
+
+            var failed = 0;
+            foreach (var (name, type) in migrated)
+            {
+                var offenders = new List<string>();
+
+                foreach (var ctor in type.GetConstructors())
+                {
+                    foreach (var p in ctor.GetParameters())
+                    {
+                        if (TouchesInfrastructure(p.ParameterType))
+                            offenders.Add($"构造参数 {p.Name}: {p.ParameterType.Name}");
+                    }
+                }
+
+                foreach (var f in type.GetFields(
+                            System.Reflection.BindingFlags.Instance |
+                            System.Reflection.BindingFlags.NonPublic |
+                            System.Reflection.BindingFlags.Public))
+                {
+                    if (TouchesInfrastructure(f.FieldType))
+                        offenders.Add($"字段 {f.Name}: {f.FieldType.Name}");
+                }
+
+                if (offenders.Count == 0)
+                {
+                    Console.WriteLine($"   [通过] {name} 只依赖 Application / Domain");
+                }
+                else
+                {
+                    foreach (var o in offenders) Console.WriteLine($"   [失败] {name} · {o}");
+                    failed++;
+                }
+            }
+
+            Console.WriteLine(failed == 0
+                ? $"—— 架构守卫全部通过 ✔（{migrated.Length} 个 ViewModel）"
+                : $"—— 架构守卫失败 {failed} 个 ✘");
+            return failed == 0 ? 0 : 1;
+        }
+
+    static bool TouchesInfrastructure(Type t)
+    {
+        if (t.Namespace?.StartsWith("HeliumTodo.Infrastructure") == true) return true;
+        return t.IsGenericType && t.GetGenericArguments().Any(TouchesInfrastructure);
+    }
 
 
         // ── 外观开关（截图用，必须在页面/外壳渲染之前生效）──

@@ -11,7 +11,7 @@ namespace HeliumTodo.Infrastructure;
 /// <summary>
 /// 专注记录的数据操作（含「预订专注时长」）。
 /// </summary>
-public sealed class FocusRepository
+public sealed class FocusRepository:IFocusRepository
 {
     private readonly IDbContextFactory<HeliumDbContext> _factory;
 

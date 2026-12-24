@@ -17,6 +17,10 @@ public sealed class FocusTimerService
 {
     private readonly List<TimeSpan> _completedFocusDurations = new();
 
+    /// <summary>最近一次专注的计划时长。休息阶段会临时改写 PlannedDuration，
+    /// 回到空闲时要还原成它，否则 Remaining/Progress 会把休息时长当成一轮的长度。</summary>
+    private TimeSpan _lastFocusDuration = TimeSpan.FromMinutes(25);
+
     /// <summary>当前阶段。</summary>
     public FocusPhase Phase { get; private set; } = FocusPhase.Idle;
 
@@ -86,6 +90,7 @@ public sealed class FocusTimerService
     public void Start(TimeSpan plannedDuration, string title = "", int? todoId = null, TimeSpan? carryElapsed = null)
     {
         PlannedDuration = plannedDuration <= TimeSpan.Zero ? TimeSpan.FromMinutes(25) : plannedDuration;
+        _lastFocusDuration = PlannedDuration;
         Title = title;
         TodoId = todoId;
         Elapsed = carryElapsed ?? TimeSpan.Zero;
@@ -223,6 +228,7 @@ public sealed class FocusTimerService
         InterruptionCount = 0;
         Title = string.Empty;
         TodoId = null;
+        PlannedDuration = _lastFocusDuration;
     }
 
     private void RaiseStateChanged() => StateChanged?.Invoke(this, EventArgs.Empty);

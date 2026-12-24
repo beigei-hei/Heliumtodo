@@ -15,7 +15,7 @@ public sealed class SaveTodoUseCase
         _todos=todos;
     }
 
-    public async Task<Result<TodoItem>> ExecuteAsync(int? editingId,TodoItem draft,CancellationToken ct = default)
+    public async Task<Result<TodoItem>> ExecuteAsync(int? editingId,TodoItem draft,CancellationToken ct=default)
     {
         if(!draft.Validate(out var error))
         {
@@ -29,7 +29,7 @@ public sealed class SaveTodoUseCase
             return Result<TodoItem>.Ok(draft);
         }
 
-        var saved = await _todos.AddAsync(draft,ct);
+        var saved=await _todos.AddAsync(draft,ct);
         return Result<TodoItem>.Ok(saved);
     }
 }
