@@ -25,6 +25,8 @@ using HeliumTodo.Application.Abstractions;
 using HeliumTodo.Application.Abstractions.Repositories;
 using HeliumTodo.Application.Feature.Todos;
 using HeliumTodo.Application.Exceptions;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using System.Diagnostics;
 
 namespace HeliumTodo.Desktop;
 
@@ -218,6 +220,7 @@ public partial class App : Avalonia.Application
                 {
                     shell.ShowAlert(conflict.Message);
                     e.Handled = true;
+                    Trace.WriteLine($"[UI异常] {e.Exception}");
                 }
                 else if (e.Exception is Microsoft.EntityFrameworkCore.Storage.RetryLimitExceededException ||
                     e.Exception.InnerException is System.Net.Sockets.SocketException ||
@@ -228,12 +231,14 @@ public partial class App : Avalonia.Application
                     dbShell.ShowAlert("数据库连接失败或超时。请检查网络或本地 PostgreSQL 服务是否正常运行。");
                     }
                     e.Handled = true; // 阻止闪退
+                    Trace.WriteLine($"[UI异常] {e.Exception}");
                 }
             };
                     // 兜底：后台 Task 中未观察到的异常（比如 async void 事件刷新）
             TaskScheduler.UnobservedTaskException += (_, e) =>
             {
-                var baseEx = e.Exception.GetBaseException();
+                var baseEx=e.Exception.GetBaseException();
+                Trace.WriteLine($"[后台异常] {baseEx}");
                 if (baseEx is Microsoft.EntityFrameworkCore.Storage.RetryLimitExceededException ||
                     baseEx is System.Net.Sockets.SocketException ||
                     baseEx.InnerException is System.Net.Sockets.SocketException)
@@ -661,6 +666,7 @@ public partial class App : Avalonia.Application
         services.AddSingleton<ScheduleRepository>();
         services.AddSingleton<TodoRepository>();
         services.AddSingleton<ITodoRepository>(sp => sp.GetRequiredService<TodoRepository>());
+        services.AddSingleton<IFocusRepository>(sp => sp.GetRequiredService<FocusRepository>());
 
         services.AddSingleton<ListTodoUseCase>();
         services.AddSingleton<SaveTodoUseCase>();

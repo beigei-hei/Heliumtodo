@@ -7,13 +7,10 @@ using HeliumTodo.Domain.Models;
 
 namespace HeliumTodo.Application.Feature.Todos;
 
-public sealed class SaveTodoUseCase
+public sealed class SaveTodoUseCase(ITodoRepository todos)
 {
-    private readonly ITodoRepository _todos;
-    public SaveTodoUseCase(ITodoRepository todos)
-    {
-        _todos=todos;
-    }
+    private readonly ITodoRepository _todos=todos;
+   
 
     public async Task<Result<TodoItem>> ExecuteAsync(int? editingId,TodoItem draft,CancellationToken ct=default)
     {

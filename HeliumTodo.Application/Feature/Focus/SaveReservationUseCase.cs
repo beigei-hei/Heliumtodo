@@ -7,13 +7,9 @@ using HeliumTodo.Domain.Models;
 
 namespace HeliumTodo.Application.Feature.Focus;
 
-public sealed class SaveReservationUseCase
+public sealed class SaveReservationUseCase(IFocusRepository sessions)
 {
-    private readonly IFocusRepository _sessions;
-    public SaveReservationUseCase(IFocusRepository sessions)
-    {
-        _sessions=sessions;
-    }
+    private readonly IFocusRepository _sessions=sessions;
 
     public async Task<Result<FocusSession>> ExecuteAsync(FocusSession draft,CancellationToken ct = default)
     {

@@ -7,14 +7,10 @@ using HeliumTodo.Domain.Models;
 
 namespace HeliumTodo.Application.Feature.Todos;
 
-public sealed class DeleteTodoUseCase
+public sealed class DeleteTodoUseCase(ITodoRepository todos)
 {
-    private readonly ITodoRepository _todos;
+    private readonly ITodoRepository _todos=todos;
 
-    public DeleteTodoUseCase(ITodoRepository todos)
-    {
-        _todos=todos;
-    }
 
     public async Task<Result> ExecuteAsync(int todoId,CancellationToken ct=default)
     {

@@ -6,16 +6,12 @@ using HeliumTodo.Application.Dto;
 
 namespace HeliumTodo.Application.Feature.Focus;
 
-public sealed class GetFocusOverviewUseCase
+public sealed class GetFocusOverviewUseCase(IFocusRepository sessions, ITodoRepository todos)
 {
-    private readonly IFocusRepository _session;
-    private readonly ITodoRepository _todos;
+    private readonly IFocusRepository _session=sessions;
+    private readonly ITodoRepository _todos=todos;
 
-    public GetFocusOverviewUseCase(IFocusRepository session,ITodoRepository todos)
-    {
-        _session=session;
-        _todos=todos;
-    }
+   
     public async Task<FocusOverview> ExecuteAsync(CancellationToken ct = default)
     {
        var stats=await _session.GetStatsAsync();

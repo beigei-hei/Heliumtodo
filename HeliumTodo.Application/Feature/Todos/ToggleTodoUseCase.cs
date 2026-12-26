@@ -7,14 +7,9 @@ using HeliumTodo.Domain.Models;
 
 namespace HeliumTodo.Application.Feature.Todos;
 
-public sealed class ToggleTodoUseCase
+public sealed class ToggleTodoUseCase(ITodoRepository todos)
 {
-    private readonly ITodoRepository _todos;
-
-    public ToggleTodoUseCase(ITodoRepository todos)
-    {
-        _todos=todos;
-    }
+    private readonly ITodoRepository _todos=todos;
 
     public async Task<Result<TodoItem>> ExecuteAsync(int todoId,CancellationToken ct=default)
     {

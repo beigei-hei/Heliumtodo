@@ -22,8 +22,8 @@ internal static class Program
     /// （比如不能用 Window、不能读 App.axaml 里的资源）。
     /// </summary>
     [STAThread]
-    public static void Main(string[] args) => BuildAvaloniaApp()
-        .StartWithClassicDesktopLifetime(args);
+    public static void Main(string[] args) => Runlog.Run(() =>
+        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args));
 
     /// <summary>
     /// 配置 Avalonia。

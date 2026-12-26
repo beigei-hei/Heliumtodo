@@ -1,11 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!--
-    HeliumTodo.Infrastructure —— 基础设施层
-    用 EF Core + PostgreSQL（Npgsql）把 Domain 里的模型存到数据库。
-    只依赖 Domain / Application，不依赖界面。
-  -->
-  <PropertyGroup>
+	<PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>HeliumTodo.Infrastructure</RootNamespace>
     <AssemblyName>HeliumTodo.Infrastructure</AssemblyName>

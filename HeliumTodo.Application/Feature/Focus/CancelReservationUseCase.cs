@@ -3,17 +3,13 @@
 
 using HeliumTodo.Application.Abstractions.Repositories;
 using HeliumTodo.Application.Contracts;
-using HeliumTodo.Domain.Models;
 
 namespace HeliumTodo.Application.Feature.Focus;
 
-public sealed class CancelReservationUseCase
+public sealed class CancelReservationUseCase(IFocusRepository sessions)
 {
-    private readonly IFocusRepository _session;
-    public CancelReservationUseCase(IFocusRepository session)
-    {
-        _session=session;
-    }
+    private readonly IFocusRepository _session=sessions;
+    
 
     public async Task<Result> ExecuteAsync(int sessionId,CancellationToken ct = default)
     {

@@ -8,16 +8,12 @@ using HeliumTodo.Application.Dto;
 
 namespace HeliumTodo.Application.Feature.Focus;
 
-public sealed class RecordFocusSessionUseCase
+public sealed class RecordFocusSessionUseCase(IFocusRepository sessions, ITodoRepository todo)
 {
-    private readonly IFocusRepository _session;
-    private readonly ITodoRepository _todo;
+    private readonly IFocusRepository _session=sessions;
+    private readonly ITodoRepository _todo=todo;
 
-    public RecordFocusSessionUseCase(IFocusRepository session,ITodoRepository todo)
-    {
-        _session=session;
-        _todo=todo;
-    }
+    
     public async Task<Result<FocusSession>> ExecuteAsync(RecordFocusSessionRequest req,CancellationToken ct=default)
     {
         var now=DateTime.Now;

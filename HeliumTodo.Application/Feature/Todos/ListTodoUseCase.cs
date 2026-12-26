@@ -6,15 +6,9 @@ using HeliumTodo.Application.Dto;
 
 namespace HeliumTodo.Application.Feature.Todos;
 
-public sealed class ListTodoUseCase
+public sealed class ListTodoUseCase(ITodoRepository todos)
 {
-    private readonly ITodoRepository _todos;
-    
-    public ListTodoUseCase(ITodoRepository todos)
-    {
-        _todos=todos;
-    }
-
+    private readonly ITodoRepository _todos=todos;
     public async Task<TodoListSnapshot> ExecuteAsync(CancellationToken ct = default)
     {
         var all = await _todos.GetAllAsync(includecompleted:true,ct);
